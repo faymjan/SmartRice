@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.5.14</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.smartrice</groupId>
+    <artifactId>smart-rice-parent</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>smart-rice-parent</name>
+    <description>智慧稻作云平台 — Maven 多模块父工程</description>
+
+    <modules>
+        <module>smart-rice-common</module>
+        <module>smart-rice-system</module>
+        <module>smart-rice-business</module>
+        <module>smart-rice-server</module>
+    </modules>
+
+    <properties>
+        <java.version>17</java.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+        <aws.java.sdk.version>2.27.21</aws.java.sdk.version>
+        <mybatis-plus.version>3.5.15</mybatis-plus.version>
+        <postgresql.version>42.7.10</postgresql.version>
+        <org.mapstruct.version>1.6.3</org.mapstruct.version>
+        <sa-token.version>1.45.0</sa-token.version>
+        <hutool.version>5.8.38</hutool.version>
+        <lombok.version>1.18.36</lombok.version>
+        <commons-lang3.version>3.18.0</commons-lang3.version>
+        <oshi.core.version>6.6.6</oshi.core.version>
+        <jna.version>5.18.1</jna.version>
+        <!-- Empty on non-Windows CI; the Windows profile below supplies the
+             same short temp contract used by local runtime launchers. -->
+        <smart.rice.test.jvm.args></smart.rice.test.jvm.args>
+    </properties>
+
+    <profiles>
+        <profile>
+            <id>smart-rice-windows-test-jvm-contract</id>
+            <activation>
+                <os>
+                    <family>Windows</family>
+                </os>
+            </activation>
+            <properties>
+                <smart.rice.test.jvm.args>-Djdk.net.unixdomain.tmpdir=${env.WINDIR}\Temp\smart-rice-local-runtime -Djava.io.tmpdir=${env.WINDIR}\Temp\smart-rice-local-runtime -Djava.net.preferIPv4Stack=true</smart.rice.test.jvm.args>
+            </properties>
+        </profile>
+    </profiles>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>com.smartrice</groupId>
+                <artifactId>smart-rice-common</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.smartrice</groupId>
+                <artifactId>smart-rice-system</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.smartrice</groupId>
+                <artifactId>smart-rice-business</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>${aws.java.sdk.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-bom</artifactId>
+                <version>${mybatis-plus.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <configuration>
+                        <annotationProcessorPaths>
+                            <path>
+                                <groupId>org.projectlombok</groupId>
+                                <artifactId>lombok</artifactId>
+                            </path>
+                        </annotationProcessorPaths>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <configuration>
+                        <argLine>${smart.rice.test.jvm.args}</argLine>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-failsafe-plugin</artifactId>
+                    <configuration>
+                        <argLine>${smart.rice.test.jvm.args}</argLine>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
+
+</project>

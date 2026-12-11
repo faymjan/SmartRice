@@ -1,0 +1,621 @@
+name: smart-rice-prod
+
+x-defaults: &defaults
+  restart: unless-stopped
+  init: true
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: local
+    options: {max-size: 20m, max-file: "5"}
+
+x-health: &health
+  interval: 30s
+  timeout: 10s
+  retries: 5
+  start_period: 90s
+
+x-heavy-environment: &heavy-environment
+  SMART_ENV: production
+  # Canonical raster APIs enqueue heavy work through the same DB10 queue
+  # consumed by the adapter workers. The URL form is required by the
+  # production fail-closed queue guard.
+  REDIS_URL: redis://:${REDIS_PASSWORD:?set Redis password}@redis:6379/10
+  SMART_RASTER_MEMORY_MIB: "6144"
+  SMART_RASTER_BASELINE_MIB: "512"
+  SMART_RASTER_TEMP_MIB: "8192"
+  SMART_RASTER_TEMP_RESERVE_MIB: "8192"
+  SMART_HEAVY_CONCURRENCY: "1"
+  SMART_RASTER_TEMP_ROOT: /srv/rice-algorithms/temp
+  RQ_JOB_TIMEOUT: "600"
+
+x-adapter-worker-environment: &adapter-worker-environment
+  SMART_ENV: production
+  ALLOW_LOCAL_TASK_STORE: "0"
+  REQUIRE_REDIS_QUEUE: "1"
+  USE_UAV_RQ: "1"
+  USE_SATELLITE_RQ: "1"
+  # Adapter-originated satellite jobs use the adapter worker's importable
+  # service.* entrypoints. Keep them off smart_crop, which is reserved for
+  # the canonical satellite_fertilizer image.
+  SMART_CROP_QUEUE: smart_rice_satellite
+  USE_RGB_ZIP_RQ: "1"
+  STRICT_TIFF_MAGIC: "1"
+  RGB_COG_MAX_SOURCE_BYTES: "2147483648"
+  RGB_COG_MAX_SOURCE_PIXELS: "1000000000"
+  RGB_COG_MAX_BANDS: "16"
+  RQ_JOB_TIMEOUT: "3600"
+  CANONICAL_POLL_TRANSIENT_RETRY_LIMIT: "30"
+  CANONICAL_POLL_TRANSIENT_BACKOFF_SECONDS: "1"
+  RICE_ALGORITHMS_DB_DRIVER: asyncpg
+  RICE_ALGORITHMS_DB_HOST: postgis
+  RICE_ALGORITHMS_DB_PORT: "5432"
+  RICE_ALGORITHMS_DB_NAME: ${POSTGRES_DB:?set database name}
+  RICE_ALGORITHMS_DB_USER: ${POSTGRES_APP_USER:?set application database user}
+  RICE_ALGORITHMS_DB_PASSWORD: ${POSTGRES_APP_PASSWORD:?set application database password}
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?set Redis password}
+  REDIS_DB: "10"
+  RGB_S3_ENDPOINT: http://minio:9000
+  RGB_S3_ACCESS_KEY: ${MINIO_APP_ACCESS_KEY:?set MinIO application access key}
+  RGB_S3_SECRET_KEY: ${MINIO_APP_SECRET_KEY:?set MinIO application secret key}
+  RGB_INPUT_BUCKET: ${MINIO_BUCKET:?set MinIO bucket}
+  GEOSERVER_ENABLED: "true"
+  GEOSERVER_BASE_URL: http://geoserver:8080/geoserver
+  GEOSERVER_USER: ${GEOSERVER_APP_USER:?set GeoServer application user}
+  GEOSERVER_PASSWORD: ${GEOSERVER_APP_PASSWORD:?set GeoServer application password}
+  GEOSERVER_WORKSPACE: rice_algorithm_server
+  GEOSERVER_WMS_VERSION: "1.3.0"
+  SMART_SERVICE_AREA_CODE: SHANGHAI
+  SMART_DEPLOYMENT_FARM_CODE: GUANGMING_CHONGMING
+  SMART_DEPLOYMENT_ALLOW_TEST_FARM: "false"
+  CANONICAL_CULTIVATION_URL: http://cultivation:18001
+  CANONICAL_RGB_URL: http://rgb:18256
+  CANONICAL_UAV_URL: http://multispectral:18255
+  CANONICAL_SATELLITE_URL: http://satellite:24255
+  INPUT_BASE: /srv/smart-rice/algorithm-data/input
+  OUTPUT_BASE: /srv/smart-rice/algorithm-data/output
+  PREVIEW_ROOT: /srv/smart-rice/algorithm-data/preview
+  TMP_ROOT: /srv/smart-rice/algorithm-data/tmp
+
+x-adapter-worker: &adapter-worker
+  <<: *defaults
+  image: ${SMART_RICE_ADAPTER_IMAGE:?set an immutable adapter image pinned by sha256 digest}
+  environment: *adapter-worker-environment
+  volumes:
+    - /srv/smart-rice/data/algorithm-output:/srv/smart-rice/algorithm-data
+  networks: [app, data, egress]
+  depends_on:
+    postgis: {condition: service_healthy}
+    redis: {condition: service_healthy}
+    minio: {condition: service_healthy}
+    geoserver: {condition: service_healthy}
+    cultivation: {condition: service_healthy}
+    rgb: {condition: service_healthy}
+    multispectral: {condition: service_healthy}
+    satellite: {condition: service_healthy}
+  healthcheck:
+    <<: *health
+    test: ["CMD-SHELL", "python -c \"from config.application_config import get_application_config; from redis import Redis; r=Redis.from_url(get_application_config().redis_url(),socket_connect_timeout=3,socket_timeout=5); assert r.ping()\""]
+  deploy:
+    resources:
+      limits: {cpus: "2.0", memory: 4G}
+      reservations: {memory: 512M}
+
+services:
+  proxy:
+    <<: *defaults
+    image: ${CADDY_IMAGE:?set an immutable Caddy image pinned by sha256 digest}
+    ports: ["80:80", "443:443"]
+    environment:
+      PRODUCTION_DOMAIN: ${PRODUCTION_DOMAIN:?set the production domain}
+      TLS_EMAIL: ${TLS_EMAIL:?set the TLS contact email}
+      MINIO_BUCKET: ${MINIO_BUCKET:?set MinIO bucket}
+    volumes:
+      - ./deploy/Caddyfile.production:/etc/caddy/Caddyfile:ro
+      - /srv/smart-rice/data/caddy/data:/data
+      - /srv/smart-rice/data/caddy/config:/config
+      - /srv/smart-rice/data/paddy-condition:/srv/smart-rice/data/paddy-condition:ro
+    networks: [edge]
+    depends_on:
+      web: {condition: service_healthy}
+      spring: {condition: service_healthy}
+    deploy:
+      resources:
+        limits: {cpus: "1.0", memory: 1G}
+        reservations: {memory: 256M}
+
+  web:
+    <<: *defaults
+    image: ${SMART_RICE_WEB_IMAGE:?set an immutable Web image pinned by sha256 digest}
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+      - /var/cache/nginx:size=64m,noexec,nosuid,nodev
+      - /var/run:size=16m,noexec,nosuid,nodev
+    expose: ["8080"]
+    networks: [edge]
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1"]
+    deploy:
+      resources:
+        limits: {cpus: "1.0", memory: 512M}
+        reservations: {memory: 128M}
+
+  spring:
+    <<: *defaults
+    image: ${SMART_RICE_SPRING_IMAGE:?set an immutable Spring image pinned by sha256 digest}
+    expose: ["12653"]
+    environment:
+      SERVER_PORT: "12653"
+      SMART_RICE_SOURCE_COMMIT: ${SMART_RICE_SOURCE_COMMIT:?set the exact clean Smart Rice release commit}
+      SMART_RICE_SOURCE_DIRTY: "false"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgis:5432/${POSTGRES_DB:?set database name}
+      SMART_RICE_DB_USER: ${POSTGRES_APP_USER:?set application database user}
+      SMART_RICE_DB_PASSWORD: ${POSTGRES_APP_PASSWORD:?set application database password}
+      SMART_RICE_DB_POOL_MAX_SIZE: "32"
+      SMART_RICE_DB_POOL_MIN_IDLE: "4"
+      SMART_RICE_DB_POOL_CONNECTION_TIMEOUT_MS: "10000"
+      SMART_RICE_DB_POOL_VALIDATION_TIMEOUT_MS: "5000"
+      SMART_RICE_DB_POOL_IDLE_TIMEOUT_MS: "600000"
+      SMART_RICE_DB_POOL_MAX_LIFETIME_MS: "1800000"
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
+      SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD:?set Redis password}
+      SPRING_DATA_REDIS_DATABASE: "11"
+      SMART_RICE_ALGORITHM_REDIS_DATABASE: "10"
+      SPRING_DATA_REDIS_CONNECT_TIMEOUT: "5s"
+      SPRING_DATA_REDIS_TIMEOUT: "10s"
+      SPRING_DATA_REDIS_LETTUCE_POOL_MAX_ACTIVE: "64"
+      SPRING_DATA_REDIS_LETTUCE_POOL_MAX_WAIT: "2s"
+      SPRING_DATA_REDIS_LETTUCE_POOL_MAX_IDLE: "16"
+      SPRING_DATA_REDIS_LETTUCE_POOL_MIN_IDLE: "2"
+      SMART_RICE_REDIS_KEY_NAMESPACE: "prod"
+      SMART_RICE_SESSION_TIMEOUT_SECONDS: ${SMART_RICE_SESSION_TIMEOUT_SECONDS:?set production absolute timeout}
+      SMART_RICE_SESSION_ACTIVE_TIMEOUT_SECONDS: ${SMART_RICE_SESSION_ACTIVE_TIMEOUT_SECONDS:?set production inactivity timeout}
+      SMART_SERVICE_AREA_CODE: SHANGHAI
+      SMART_DEPLOYMENT_FARM_CODE: GUANGMING_CHONGMING
+      SMART_DEPLOYMENT_ALLOW_TEST_FARM: "false"
+      SMART_RICE_RSA_PUBLIC_KEY: ${SMART_RICE_RSA_PUBLIC_KEY:?set production RSA public key}
+      SMART_RICE_RSA_PRIVATE_KEY: ${SMART_RICE_RSA_PRIVATE_KEY:?set production RSA private key}
+      SMART_RICE_MINIO_ACCESS_KEY: ${MINIO_APP_ACCESS_KEY:?set MinIO application access key}
+      SMART_RICE_MINIO_SECRET_KEY: ${MINIO_APP_SECRET_KEY:?set MinIO application secret key}
+      SMART_RICE_PADDY_ASSET_BASE_PATH: /paddy-assets
+      SMART_RICE_PADDY_ASSET_BUCKET: ${MINIO_BUCKET:?set MinIO bucket}
+      SMART_RICE_TDT_SERVER_KEY: ${SMART_RICE_TDT_SERVER_KEY:-}
+      SMART_RICE_OPENWEATHER_KEY: ${SMART_RICE_OPENWEATHER_KEY:-}
+      RUST_FS_CLIENT_ENDPOINT: http://minio:9000
+      RUST_FS_CLIENT_BUCKET_NAME: ${MINIO_BUCKET:?set MinIO bucket}
+      WEB_FRONT_BASE_URL: https://${PRODUCTION_DOMAIN}
+      RICE_ALGORITHMS_BASE_URL: http://adapter:18088
+      RICE_ALGORITHMS_UPLOAD_TEMP_DIR: /srv/smart-rice/algorithm-data
+      GEOSERVER_BASE_URL: http://geoserver:8080/geoserver
+      GEOSERVER_USER: ${GEOSERVER_APP_USER:?set GeoServer application user}
+      GEOSERVER_PASSWORD: ${GEOSERVER_APP_PASSWORD:?set GeoServer application password}
+      CANONICAL_CULTIVATION_URL: http://cultivation:18001
+      CANONICAL_RGB_URL: http://rgb:18256
+      CANONICAL_UAV_URL: http://multispectral:18255
+      CANONICAL_SATELLITE_URL: http://satellite:24255
+      CULTIVATION_TASK_TIMEOUT_MS: "900000"
+      RGB_COG_LEDGER_TIMEOUT_MS: "1800000"
+      RGB_COG_STATUS_TIMEOUT_MS: "5000"
+      RGB_COG_RECOVERY_MAX_ATTEMPTS: "1"
+      GEO_SERVICE_CONNECT_TIMEOUT_MS: "5000"
+      GEO_SERVICE_READ_TIMEOUT_MS: "15000"
+      OBJECT_STORAGE_CONNECT_TIMEOUT_MS: "5000"
+      OBJECT_STORAGE_ACQUISITION_TIMEOUT_MS: "10000"
+      OBJECT_STORAGE_SOCKET_TIMEOUT_MS: "300000"
+      OBJECT_STORAGE_API_CALL_ATTEMPT_TIMEOUT_MS: "600000"
+      OBJECT_STORAGE_API_CALL_TIMEOUT_MS: "1800000"
+      LOGGING_FILE_NAME: /srv/smart-rice/logs/app.log
+      JAVA_TOOL_OPTIONS: ${SPRING_JAVA_TOOL_OPTIONS:--XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError}
+    volumes:
+      - /srv/smart-rice/data/app:/srv/smart-rice/data
+      - /srv/smart-rice/data/algorithm-output:/srv/smart-rice/algorithm-data
+      - /srv/smart-rice/logs/backend:/srv/smart-rice/logs
+    networks: [edge, app, data]
+    depends_on:
+      postgis: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      minio-init: {condition: service_completed_successfully}
+      adapter: {condition: service_healthy}
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "command -v gdalinfo >/dev/null 2>&1 && gdalinfo --version >/dev/null 2>&1 && curl --max-time 20 -fsS http://127.0.0.1:12653/health/ready | grep -Eq 'ok[^:]*:[[:space:]]*true'"]
+      start_period: 120s
+    deploy:
+      resources:
+        limits: {cpus: "3.0", memory: 8G}
+        reservations: {memory: 2G}
+
+  adapter:
+    <<: *defaults
+    image: ${SMART_RICE_ADAPTER_IMAGE:?set an immutable adapter image pinned by sha256 digest}
+    expose: ["18088"]
+    environment:
+      SMART_ENV: production
+      SMART_RICE_SOURCE_COMMIT: ${SMART_RICE_SOURCE_COMMIT:?set the exact clean Smart Rice release commit}
+      SMART_RICE_SOURCE_DIRTY: "false"
+      RICE_ALGORITHMS_HOST: 0.0.0.0
+      RICE_ALGORITHMS_PORT: "18088"
+      ALLOW_LOCAL_TASK_STORE: "0"
+      REQUIRE_REDIS_QUEUE: "1"
+      USE_UAV_RQ: "1"
+      USE_SATELLITE_RQ: "1"
+      SMART_CROP_QUEUE: smart_rice_satellite
+      USE_RGB_ZIP_RQ: "1"
+      STRICT_TIFF_MAGIC: "1"
+      CANONICAL_POLL_TRANSIENT_RETRY_LIMIT: "30"
+      CANONICAL_POLL_TRANSIENT_BACKOFF_SECONDS: "1"
+      RICE_ALGORITHMS_DB_DRIVER: asyncpg
+      RICE_ALGORITHMS_DB_HOST: postgis
+      RICE_ALGORITHMS_DB_PORT: "5432"
+      RICE_ALGORITHMS_DB_NAME: ${POSTGRES_DB:?set database name}
+      RICE_ALGORITHMS_DB_USER: ${POSTGRES_APP_USER:?set application database user}
+      RICE_ALGORITHMS_DB_PASSWORD: ${POSTGRES_APP_PASSWORD:?set application database password}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set Redis password}
+      REDIS_DB: "10"
+      GEOSERVER_ENABLED: "true"
+      GEOSERVER_BASE_URL: http://geoserver:8080/geoserver
+      GEOSERVER_USER: ${GEOSERVER_APP_USER:?set GeoServer application user}
+      GEOSERVER_PASSWORD: ${GEOSERVER_APP_PASSWORD:?set GeoServer application password}
+      GEOSERVER_WORKSPACE: rice_algorithm_server
+      RGB_S3_ENDPOINT: http://minio:9000
+      RGB_S3_ACCESS_KEY: ${MINIO_APP_ACCESS_KEY:?set MinIO application access key}
+      RGB_S3_SECRET_KEY: ${MINIO_APP_SECRET_KEY:?set MinIO application secret key}
+      RGB_INPUT_BUCKET: ${MINIO_BUCKET:?set MinIO bucket}
+      CANONICAL_CULTIVATION_URL: http://cultivation:18001
+      CANONICAL_RGB_URL: http://rgb:18256
+      CANONICAL_UAV_URL: http://multispectral:18255
+      CANONICAL_SATELLITE_URL: http://satellite:24255
+      LOG_LEVEL: INFO
+      INPUT_BASE: /srv/smart-rice/algorithm-data/input
+      OUTPUT_BASE: /srv/smart-rice/algorithm-data/output
+      PREVIEW_ROOT: /srv/smart-rice/algorithm-data/preview
+      TMP_ROOT: /srv/smart-rice/algorithm-data/tmp
+      CULTIVATION_OUTPUT_DIR: /srv/smart-rice/algorithm-data/cultivation
+      RGB_COG_MAX_RUNTIME_SECONDS: "1800"
+      RGB_COG_MAX_SOURCE_BYTES: "2147483648"
+      RGB_COG_MAX_SOURCE_PIXELS: "1000000000"
+      RGB_COG_MAX_BANDS: "16"
+    volumes:
+      - /srv/smart-rice/data/algorithm-output:/srv/smart-rice/algorithm-data
+    networks: [app, data]
+    depends_on:
+      postgis: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      minio: {condition: service_healthy}
+      geoserver: {condition: service_healthy}
+      cultivation: {condition: service_healthy}
+      rgb: {condition: service_healthy}
+      multispectral: {condition: service_healthy}
+      satellite: {condition: service_healthy}
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "curl --max-time 20 -fsS http://127.0.0.1:18088/system/ready | grep -Eq '\"ok\"[[:space:]]*:[[:space:]]*true'"]
+      start_period: 120s
+    deploy:
+      resources:
+        limits: {cpus: "3.0", memory: 6G}
+        reservations: {memory: 1G}
+
+  adapter-uav-worker:
+    <<: *adapter-worker
+    command: ["python", "-m", "bootstrap.uav_rq_worker"]
+    volumes:
+      - /srv/smart-rice/data/algorithm-output:/srv/smart-rice/algorithm-data
+      - /srv/smart-rice/data/multispectral:/srv/rice-algorithms/output:ro
+
+  adapter-satellite-worker:
+    <<: *adapter-worker
+    command: ["python", "-m", "bootstrap.satellite_rq_worker"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      <<: *adapter-worker-environment
+      HTTP_PROXY: http://host.docker.internal:7890
+      HTTPS_PROXY: http://host.docker.internal:7890
+      NO_PROXY: localhost,127.0.0.1,host.docker.internal,redis,postgis,minio,geoserver,adapter,cultivation,rgb,multispectral,satellite,spring,web,proxy,.internal
+    volumes:
+      - /srv/smart-rice/data/algorithm-output:/srv/smart-rice/algorithm-data
+      - /srv/smart-rice/data/satellite:/srv/rice-algorithms/output:ro
+
+  adapter-rgb-zip-worker:
+    <<: *adapter-worker
+    command: ["python", "-m", "bootstrap.rgb_zip_rq_worker"]
+    volumes:
+      - /srv/smart-rice/data/algorithm-output:/srv/smart-rice/algorithm-data
+      - /srv/smart-rice/data/rgb:/srv/rice-algorithms/output:ro
+
+  cultivation:
+    <<: *defaults
+    image: ${SMART_RICE_CULTIVATION_IMAGE:?set the reviewed f68bd7f0 image pinned by sha256 digest}
+    expose: ["18001"]
+    environment:
+      SMART_ENV: production
+      APP_ENV: prod
+      SMART_HOST: 0.0.0.0
+      SMART_PORT: "18001"
+      ALLOW_LOCAL_TASK_STORE: "0"
+      ALLOW_DEV_PLACEHOLDER_DAILY: "0"
+      WEATHER_PROVIDER: visualcrossing
+      VISUAL_CROSSING_API_KEY: ${VISUAL_CROSSING_API_KEY:?set a new production Visual Crossing key}
+      REDIS_URL: ${CULTIVATION_REDIS_URL:?set protected cultivation Redis URL}
+    working_dir: /app/cultivation_algorithm
+    volumes:
+      - /srv/smart-rice/data/cultivation/output:/app/cultivation_algorithm/resources/output
+      - /srv/smart-rice/data/cultivation/data:/app/cultivation_algorithm/resources/data
+    # Outbound weather calls require egress; no host port is published.
+    networks: [app, data, egress]
+    depends_on:
+      redis: {condition: service_healthy}
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "python -c 'import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:18001/api/health\", timeout=3).read()'"]
+      start_period: 120s
+    deploy:
+      resources:
+        limits: {cpus: "2.0", memory: 3G}
+        reservations: {memory: 512M}
+
+  rgb:
+    <<: *defaults
+    image: ${SMART_RICE_RGB_IMAGE:?set the reviewed e1276f97 image pinned by sha256 digest}
+    expose: ["18256"]
+    environment:
+      <<: *heavy-environment
+      SMART_HOST: 0.0.0.0
+      SMART_PORT: "18256"
+      SMART_RASTER_TEMP_ROOT: /opt/rice-algorithms/rgb_fertilizer/resources/tmp
+    working_dir: /opt/rice-algorithms/rgb_fertilizer
+    volumes:
+      - /srv/smart-rice/data/algorithm-temp/rgb:/opt/rice-algorithms/rgb_fertilizer/resources/tmp
+      - /srv/smart-rice/data/rgb:/opt/rice-algorithms/rgb_fertilizer/resources/output
+    networks: [app, data]
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:18256/api/health >/dev/null"]
+      start_period: 180s
+    deploy:
+      resources:
+        limits: {cpus: "3.0", memory: 8G}
+        reservations: {memory: 2G}
+
+  multispectral:
+    <<: *defaults
+    image: ${SMART_RICE_MULTISPECTRAL_IMAGE:?set the reviewed 31e03e13 image pinned by sha256 digest}
+    expose: ["18255"]
+    environment:
+      <<: *heavy-environment
+      SMART_HOST: 0.0.0.0
+      SMART_PORT: "18255"
+      INPUT_BASE: /srv/rice-algorithms/input
+      OUTPUT_BASE: /srv/rice-algorithms/output
+      TMP_ROOT: /srv/rice-algorithms/temp
+    volumes:
+      - /srv/smart-rice/data/algorithm-temp/uav-input:/srv/rice-algorithms/input
+      - /srv/smart-rice/data/algorithm-temp/uav:/srv/rice-algorithms/temp
+      - /srv/smart-rice/data/multispectral:/srv/rice-algorithms/output
+    networks: [app, data]
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:18255/api/health >/dev/null"]
+      start_period: 180s
+    deploy:
+      resources:
+        limits: {cpus: "4.0", memory: 8G}
+        reservations: {memory: 2G}
+
+  # Canonical M3M API enqueues heavy work onto rice_tasks; this worker is
+  # separate from the Smart Rice adapter worker that consumes uav_rx.
+  multispectral-worker:
+    <<: *defaults
+    image: ${SMART_RICE_MULTISPECTRAL_IMAGE:?set the reviewed 31e03e13 image pinned by sha256 digest}
+    command: ["sh", "-c", "rq worker \"$$SMART_RICE_QUEUE\" --url \"$$REDIS_URL\""]
+    environment:
+      <<: *heavy-environment
+      SMART_RICE_QUEUE: rice_tasks
+      INPUT_BASE: /srv/rice-algorithms/input
+      OUTPUT_BASE: /srv/rice-algorithms/output
+      TMP_ROOT: /srv/rice-algorithms/temp
+    volumes:
+      - /srv/smart-rice/data/algorithm-temp/uav-input:/srv/rice-algorithms/input
+      - /srv/smart-rice/data/algorithm-temp/uav:/srv/rice-algorithms/temp
+      - /srv/smart-rice/data/multispectral:/srv/rice-algorithms/output
+    networks: [data]
+    depends_on:
+      redis: {condition: service_healthy}
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "import os,redis; redis.from_url(os.environ['REDIS_URL']).ping()"]
+    deploy:
+      resources:
+        limits: {cpus: "4.0", memory: 8G}
+        reservations: {memory: 2G}
+
+  satellite:
+    <<: *defaults
+    image: ${SMART_RICE_SATELLITE_IMAGE:?set the reviewed 31e03e13 image pinned by sha256 digest}
+    expose: ["24255"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      <<: *heavy-environment
+      SMART_HOST: 0.0.0.0
+      SMART_PORT: "24255"
+      INPUT_BASE: /srv/rice-algorithms/input
+      OUTPUT_BASE: /srv/rice-algorithms/output
+      TMP_ROOT: /srv/rice-algorithms/temp
+      AMAP_WEB_SERVICE_KEY: ${AMAP_WEB_SERVICE_KEY:-}
+      STAC_API_URL: "https://earth-search.aws.element84.com/v1,https://planetarycomputer.microsoft.com/api/stac/v1"
+      HTTP_PROXY: http://host.docker.internal:7890
+      HTTPS_PROXY: http://host.docker.internal:7890
+      NO_PROXY: localhost,127.0.0.1,host.docker.internal,redis,postgis,minio,geoserver,adapter,cultivation,rgb,multispectral,satellite,spring,web,proxy,.internal
+    volumes:
+      - /srv/smart-rice/data/algorithm-temp/satellite-input:/srv/rice-algorithms/input
+      - /srv/smart-rice/data/algorithm-temp/satellite:/srv/rice-algorithms/temp
+      - /srv/smart-rice/data/satellite:/srv/rice-algorithms/output
+    # STAC/weather/map providers require outbound HTTPS.
+    networks: [app, data, egress]
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:24255/api/health >/dev/null"]
+      start_period: 180s
+    deploy:
+      resources:
+        limits: {cpus: "3.0", memory: 8G}
+        reservations: {memory: 2G}
+
+  # Canonical satellite API enqueues heavy work onto smart_crop; keep its
+  # worker separate from the Smart Rice satellite message worker.
+  satellite-worker:
+    <<: *defaults
+    image: ${SMART_RICE_SATELLITE_IMAGE:?set the reviewed 31e03e13 image pinned by sha256 digest}
+    command: ["sh", "-c", "rq worker \"$$SMART_CROP_QUEUE\" --url \"$$REDIS_URL\""]
+    environment:
+      <<: *heavy-environment
+      SMART_CROP_QUEUE: smart_crop
+      INPUT_BASE: /srv/rice-algorithms/input
+      OUTPUT_BASE: /srv/rice-algorithms/output
+      TMP_ROOT: /srv/rice-algorithms/temp
+    volumes:
+      - /srv/smart-rice/data/algorithm-temp/satellite-input:/srv/rice-algorithms/input
+      - /srv/smart-rice/data/algorithm-temp/satellite:/srv/rice-algorithms/temp
+      - /srv/smart-rice/data/satellite:/srv/rice-algorithms/output
+    networks: [data]
+    depends_on:
+      redis: {condition: service_healthy}
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "import os,redis; redis.from_url(os.environ['REDIS_URL']).ping()"]
+    deploy:
+      resources:
+        limits: {cpus: "4.0", memory: 8G}
+        reservations: {memory: 2G}
+
+  postgis:
+    <<: *defaults
+    image: ${POSTGIS_IMAGE:?set an immutable PostGIS image pinned by sha256 digest}
+    expose: ["5432"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set database name}
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:?set database admin user}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?set database admin password}
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER:?set application database user}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?set application database password}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - /srv/smart-rice/data/postgres:/var/lib/postgresql/data
+      - ./deploy/postgres/001-create-app-role.sh:/docker-entrypoint-initdb.d/001-create-app-role.sh:ro
+    networks: [data]
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+    deploy:
+      resources:
+        limits: {cpus: "3.0", memory: 8G}
+        reservations: {memory: 2G}
+
+  redis:
+    <<: *defaults
+    image: ${REDIS_IMAGE:?set an immutable Redis image pinned by sha256 digest}
+    command: ["sh", "-ec", "exec redis-server --appendonly yes --appendfsync everysec --stop-writes-on-bgsave-error yes --maxmemory 1536mb --maxmemory-policy noeviction --requirepass \"$$REDIS_PASSWORD\""]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set Redis password}
+    expose: ["6379"]
+    volumes:
+      - /srv/smart-rice/data/redis:/data
+    networks: [data]
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+    deploy:
+      resources:
+        limits: {cpus: "1.0", memory: 2G}
+        reservations: {memory: 512M}
+
+  minio:
+    <<: *defaults
+    image: ${MINIO_IMAGE:?set an immutable MinIO image pinned by sha256 digest}
+    command: server /data --console-address :9001
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MinIO root user}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MinIO root password}
+    expose: ["9000", "9001"]
+    volumes:
+      - /srv/smart-rice/data/minio:/data
+    networks: [data]
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/minio/health/live >/dev/null"]
+    deploy:
+      resources:
+        limits: {cpus: "2.0", memory: 4G}
+        reservations: {memory: 1G}
+
+  minio-init:
+    image: ${MINIO_MC_IMAGE:?set an immutable MinIO client image pinned by sha256 digest}
+    restart: "no"
+    init: true
+    security_opt: [no-new-privileges:true]
+    logging:
+      driver: local
+      options: {max-size: 20m, max-file: "5"}
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MinIO root user}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MinIO root password}
+      MINIO_APP_ACCESS_KEY: ${MINIO_APP_ACCESS_KEY:?set MinIO application access key}
+      MINIO_APP_SECRET_KEY: ${MINIO_APP_SECRET_KEY:?set MinIO application secret key}
+      MINIO_BUCKET: ${MINIO_BUCKET:?set MinIO bucket}
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        mc alias set prod http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}"
+        mc mb --ignore-existing "prod/$${MINIO_BUCKET}"
+        mc admin user info prod "$${MINIO_APP_ACCESS_KEY}" >/dev/null 2>&1 || \
+          mc admin user add prod "$${MINIO_APP_ACCESS_KEY}" "$${MINIO_APP_SECRET_KEY}"
+        mc admin policy info prod smart-rice-app >/dev/null 2>&1 || \
+          mc admin policy create prod smart-rice-app /policy/smart-rice-app-policy.json
+        mc admin policy attach prod smart-rice-app --user "$${MINIO_APP_ACCESS_KEY}"
+    volumes:
+      - ./deploy/minio/smart-rice-app-policy.json:/policy/smart-rice-app-policy.json:ro
+    networks: [data]
+    depends_on:
+      minio: {condition: service_healthy}
+
+  geoserver:
+    <<: *defaults
+    image: ${GEOSERVER_IMAGE:?set an immutable GeoServer image pinned by sha256 digest}
+    expose: ["8080"]
+    environment:
+      GEOSERVER_ADMIN_USER: ${GEOSERVER_ADMIN_USER:?set GeoServer admin user}
+      GEOSERVER_ADMIN_PASSWORD: ${GEOSERVER_ADMIN_PASSWORD:?set GeoServer admin password}
+      GEOSERVER_DATA_DIR: /opt/geoserver_data
+    volumes:
+      - /srv/smart-rice/data/geoserver:/opt/geoserver_data
+      - /srv/smart-rice/data/paddy-condition:/srv/smart-rice/data/paddy-condition:ro
+    networks: [data]
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/geoserver/web/ >/dev/null"]
+      start_period: 180s
+    deploy:
+      resources:
+        limits: {cpus: "2.0", memory: 6G}
+        reservations: {memory: 1G}
+
+networks:
+  egress:
+    name: smart-rice-prod-egress
+  edge:
+    name: smart-rice-prod-edge
+  app:
+    name: smart-rice-prod-app
+    internal: true
+  data:
+    name: smart-rice-prod-data
+    internal: true

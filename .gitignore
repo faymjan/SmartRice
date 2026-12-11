@@ -1,0 +1,105 @@
+# Smart Rice local runtime and audit evidence
+.runtime/
+**/.runtime/
+local-secrets/
+**/local-secrets/
+*.clixml
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local environment overrides (templates remain versionable)
+# The sanitized default web/.env is tracked; real local overrides are not.
+**/.env.local
+**/.env.*.local
+!**/.env.example
+
+# Dependency and virtual environments
+**/node_modules/
+**/.venv/
+**/venv/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.mypy_cache/
+**/.vite/
+# Vite may emit a compiled config cache next to vite.config.ts on Windows.
+web/vite.config.ts.timestamp-*.mjs
+
+# Reproducible build output
+**/dist/
+**/dist-ssr/
+**/target/
+**/build/
+release-staging/
+
+# Logs and temporary files
+**/logs/
+**/*.log
+*.tmp
+*.temp
+
+# IDE and operating-system files
+.idea/
+.vscode/
+*.iml
+*.suo
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Project-local GeoServer runtime/data
+geoserver/
+**/geoserver-data/
+**/geoserver_data/
+
+# Database snapshots and accidental host/runtime material
+**/*.db
+**/*.sqlite
+**/*.sqlite3
+**/*.dump
+**/*.bak
+**/*.sql.gz
+%SystemDrive%/
+
+# Generated algorithm output, temporary imagery and local model weights
+rice-algorithms-server/src/resources/cultivation_algorithm/output/
+rice-algorithms-server/src/resources/cultivation_algorithm.zip
+rice-algorithms-server/src/resources/satellite/outputs/
+rice-algorithms-server/src/resources/satellite/tmp/
+rice-algorithms-server/src/resources/uav/outputs/
+rice-algorithms-server/src/resources/uav/tmp/
+rice-algorithms-server/src/algorithm/uav/models/*.pkl
+
+# Keep source/config templates and migration docs versionable
+!.env.example
+!**/.env.example
+
+# Public candidate: never track real environment files
+web/.env
+web/.env.*
+!web/.env.example
+!web/.env.production.example
+.env
+.env.*
+!.env.example
+!.env.production.example
+*.pem
+*.key
+
+# Public candidate: never track real environment files
+web/.env
+web/.env.*
+!web/.env.example
+!web/.env.production.example
+.env
+.env.*
+!.env.example
+!.env.production.example
+*.pem
+*.key
+
+*.pdf
+*.tif
+*.tiff

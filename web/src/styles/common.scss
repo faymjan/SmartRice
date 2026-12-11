@@ -1,0 +1,45 @@
+.container {
+  width: 100%;
+  max-width: $container-max-width;
+  margin: 0 auto;
+  padding: 0 $spacing-md;
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+/* ============ 全局弹窗/消息/通知出场特效 ============ */
+
+/* 弹窗（对话框 el-dialog / 消息框 el-message-box）弹性入场：上滑 + 弹性缩放 */
+.dialog-fade-enter-active {
+  animation: dialog-pop-in 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes dialog-pop-in {
+  from { opacity: 0; transform: translate3d(0, 24px, 0) scale(0.92); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+/* 消息提示 el-message：从顶部滑入 */
+.el-message {
+  animation: message-slide-down 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes message-slide-down {
+  from { opacity: 0; transform: translateY(-24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* 通知 el-notification：从右侧滑入 */
+.el-notification {
+  animation: notification-slide-in 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes notification-slide-in {
+  from { opacity: 0; transform: translateX(40px); }
+  to   { opacity: 1; transform: translateX(0); }
+}

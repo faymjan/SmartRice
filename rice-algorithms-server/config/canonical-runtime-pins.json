@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "sourceRepository": "https://github.com/faymjan/rice-algorithms",
+  "services": {
+    "cultivation": {
+      "integrationStatus": "ACTIVE",
+      "sourceCommit": "fc6699b4851c0c0ba57b8c7d3c6b27311ad3bcf2",
+      "manifestFingerprint": "5df81e821b780e38c04bced548a5a553e4c85fc679aae1cc52eac2b91e12f8b1",
+      "localRuntimeDirectory": "cultivation-f68bd7f0"
+    },
+    "m3m": {
+      "integrationStatus": "ACTIVE",
+      "sourceCommit": "31e03e13b44699513aa519b3fb81ba5e7ae3aa0e",
+      "manifestFingerprint": "02f8ef49fc78257d75731a2c086aaa77235c20765b269f82523d161beef0f982",
+      "localRuntimeDirectory": "m3m-31e03e13"
+    },
+    "rgb": {
+      "integrationStatus": "ACTIVE",
+      "sourceCommit": "e1276f97b17ef2a70b7eacb644f86cd0df568d00",
+      "manifestFingerprint": "2586822a05b52e2f5b87d4b9aaa8710fd2130e687701311c1658967de99f179b",
+      "localRuntimeDirectory": "rgb-e1276f9",
+      "supersedes": [
+        "31e03e13b44699513aa519b3fb81ba5e7ae3aa0e"
+      ]
+    },
+    "satellite": {
+      "integrationStatus": "ACTIVE",
+      "sourceCommit": "4b1a562764d04fd69101d09a0f4feab401f0d283",
+      "manifestFingerprint": "54b14cdff34d0227785374280538d5b109f7bd1c95bd7d7465035a17515a071c",
+      "localRuntimeDirectory": "satellite-4b1a562",
+      "supersedes": [
+        "31e03e13b44699513aa519b3fb81ba5e7ae3aa0e"
+      ]
+    },
+    "phenology": {
+      "integrationStatus": "NOT_APPLICABLE",
+      "sourceCommit": null,
+      "manifestFingerprint": null,
+      "localRuntimeDirectory": null,
+      "scientificRole": "EXTERNAL_BLACKBOX_NOT_CONSUMED_BY_SMART_RICE"
+    }
+  }
+}
+

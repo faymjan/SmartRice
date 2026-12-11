@@ -1,0 +1,119 @@
+/**
+ * 动画样式
+ */
+
+/* ==================== 滑入滑出动画 ==================== */
+.slide-enter-active {
+  animation: slideInLeft 0.3s ease-out forwards;
+}
+
+.slide-leave-active {
+  animation: slideOutLeft 0.3s ease-out forwards;
+}
+
+@keyframes slideInLeft {
+  from {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slideOutLeft {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+}
+
+/* ==================== 右侧滑入滑出动画 ==================== */
+.slide-right-enter-active {
+  animation: slideInRight 0.4s ease-out forwards;
+}
+
+.slide-right-leave-active {
+  animation: slideOutRight 0.4s ease-in forwards;
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+    filter: blur(10px);
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@keyframes slideOutRight {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+    filter: blur(0);
+  }
+  to {
+    transform: translateX(100%);
+    opacity: 0;
+    filter: blur(10px);
+  }
+}
+
+/* ==================== 脉冲动画 ==================== */
+@keyframes pulseRing {
+  0%, 100% {
+    box-shadow:
+      0 4px 20px rgba(64, 158, 255, 0.3),
+      inset 0 0 30px rgba(64, 158, 255, 0.1),
+      0 0 0 0 rgba(64, 158, 255, 0.4);
+  }
+  50% {
+    box-shadow:
+      0 4px 20px rgba(64, 158, 255, 0.3),
+      inset 0 0 30px rgba(64, 158, 255, 0.1),
+      0 0 0 10px rgba(64, 158, 255, 0);
+  }
+}
+
+/* ==================== 图标浮动动画 ==================== */
+@keyframes iconFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+/* ==================== 徽章弹跳动画 ==================== */
+@keyframes badgeBounce {
+  0% {
+    transform: scale(0);
+  }
+  50% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ==================== 浮动动画 ==================== */
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+

@@ -1,0 +1,20 @@
+{
+  "migrations": [
+    {
+      "id": "20260908_01_cultivation_soil_dataset_binding",
+      "path": "server/SQL/cultivation_multi_field_prescription_v1.sql"
+    },
+    {
+      "id": "20260911_01_rename_primary_farm_display",
+      "path": "server/SQL/rename_primary_farm_display.sql"
+    },
+    {
+      "id": "20260912_01_soil_primary_sample_binding",
+      "path": "server/SQL/soil_primary_sample_binding_v1.sql"
+    },
+    {
+      "id": "20260923_01_planting_plan_pdf_storage_namespace",
+      "path": "server/SQL/planting_plan_pdf_storage_namespace.sql"
+    }
+  ]
+}

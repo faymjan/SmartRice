@@ -1,0 +1,13 @@
+.zoom-cursor {
+    position: absolute;
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0;
+    transform: translate(-50%, -50%);
+    transition: opacity 0.3s ease-out;
+}
+
+.zoom-cursor.visible {
+    opacity: 1;
+    transition: opacity 0.1s ease-in;
+}

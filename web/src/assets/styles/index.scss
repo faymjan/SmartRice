@@ -1,0 +1,39 @@
+/**
+ * 全局可复用：深色玻璃主题滚动条
+ * 用法：在需要纵向滚动的容器上添加 class="app-scrollbar"（需配合 overflow-y: auto / scroll）
+ */
+.app-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(64, 158, 255, 0.45) rgba(0, 20, 40, 0.45);
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: rgba(0, 20, 40, 0.45);
+    border-radius: 3px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: linear-gradient(
+      180deg,
+      rgba(64, 158, 255, 0.42) 0%,
+      rgba(64, 158, 255, 0.28) 100%
+    );
+    border-radius: 3px;
+    border: 1px solid rgba(64, 158, 255, 0.2);
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(
+      180deg,
+      rgba(64, 158, 255, 0.58) 0%,
+      rgba(64, 158, 255, 0.4) 100%
+    );
+  }
+
+  &::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}

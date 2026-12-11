@@ -1,0 +1,117 @@
+.screen-panel-select-popper.el-popper,
+.screen-panel-select-popper.el-select__popper,
+.screen-panel-date-popper.el-popper {
+  border: 1px solid rgba(47, 98, 126, 0.85);
+  background: rgba(10, 28, 42, 0.96);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 0 12px rgba(104, 183, 224, 0.12);
+  --el-bg-color-overlay: rgba(10, 28, 42, 0.96);
+  --el-fill-color-light: rgba(35, 74, 98, 0.75);
+  --el-text-color-regular: #d7ebfb;
+
+  .el-popper__arrow::before {
+    border-color: rgba(47, 98, 126, 0.85);
+    background: rgba(10, 28, 42, 0.96);
+  }
+}
+
+.screen-panel-select-popper {
+  .el-select-dropdown,
+  .el-scrollbar__view,
+  .el-select-dropdown__wrap,
+  .el-select-dropdown__list {
+    background: transparent;
+  }
+
+  .el-select-dropdown__item {
+    color: #d7ebfb;
+    font-size: 12px;
+    background-color: transparent;
+  }
+
+  .el-select-dropdown__item.is-hovering,
+  .el-select-dropdown__item.hover,
+  .el-select-dropdown__item:hover {
+    background-color: rgba(35, 74, 98, 0.75);
+    color: #eaf7ff;
+  }
+
+  .el-select-dropdown__item.is-selected {
+    color: #eaf7ff;
+    font-weight: 600;
+    background-color: rgba(35, 74, 98, 0.55);
+  }
+
+  .el-select-dropdown__item.is-selected.is-hovering {
+    background-color: rgba(35, 74, 98, 0.75);
+  }
+}
+
+.screen-panel-tree-select-popper {
+  .el-select-dropdown__wrap {
+    max-height: 280px;
+  }
+
+  .el-tree {
+    background: transparent;
+    color: #d7ebfb;
+    padding: 4px 0;
+  }
+
+  .el-tree-node__content {
+    height: 30px;
+    border-radius: 4px;
+  }
+
+  .el-tree-node__content:hover {
+    background: rgba(35, 74, 98, 0.75);
+  }
+
+  .el-tree-node.is-current > .el-tree-node__content {
+    background: rgba(35, 74, 98, 0.55);
+    color: #eaf7ff;
+  }
+
+  .el-tree-node__label {
+    font-size: 12px;
+  }
+}
+
+.screen-panel-date-popper {
+  .el-picker-panel {
+    color: #d7ebfb;
+    background: rgba(10, 28, 42, 0.98);
+    border: none;
+  }
+
+  .el-date-picker__header-label,
+  .el-picker-panel__icon-btn {
+    color: #9fc3dc;
+  }
+
+  .el-picker-panel__icon-btn:hover {
+    color: #eaf7ff;
+  }
+
+  .el-date-table th {
+    color: #7ea8c4;
+    border-bottom-color: rgba(47, 98, 126, 0.55);
+  }
+
+  .el-date-table td.available .el-date-table-cell__text {
+    color: #d7ebfb;
+  }
+
+  .el-date-table td.today .el-date-table-cell__text {
+    color: #8ed7ff;
+    font-weight: 600;
+  }
+
+  .el-date-table td.current:not(.disabled) .el-date-table-cell__text {
+    color: #0a1c2a;
+    background: rgba(124, 197, 235, 0.92);
+  }
+
+  .el-date-table td.available:hover .el-date-table-cell__text {
+    background: rgba(35, 74, 98, 0.75);
+  }
+}

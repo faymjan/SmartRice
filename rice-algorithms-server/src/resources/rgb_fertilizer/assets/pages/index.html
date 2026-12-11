@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>水稻智能 RGB 施肥诊断系统</title>
+
+    <link rel="icon" type="image/png" href="./assets/images/icon/rice.png">
+    <link rel="apple-touch-icon" href="./assets/images/icon/rice.png">
+
+    <script>
+        (function () {
+            const m = location.pathname.match(/^\/(satellite|cultivation|rgb|uav)\b/);
+            const base = m ? m[0] : '';
+            window.__RGB_MOUNT = base;
+            const cesiumBase = (base || '') + '/assets/vendor/cesium/';
+            window.CESIUM_BASE_URL = cesiumBase;
+            document.write('<link rel="stylesheet" href="' + cesiumBase + 'Widgets/widgets.css" />');
+            document.write('<script src="' + cesiumBase + 'Cesium.js"><\/script>');
+            document.write('<script src="' + (base || '') + '/assets/static/cesium-map.js"><\/script>');
+        })();
+    </script>
+
+    <style>
+        :root { --primary: #409EFF; --bg: #f5f7fa; --text: #303133; --border: #e4e7ed; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 20px; }
+
+        /* 沉浸式全屏布局 */
+        .container {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+            margin: 0 auto;
+            height: calc(100vh - 40px);
+        }
+        .panel { background: #fff; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); padding: 20px; display: flex; flex-direction: column; }
+        .left-panel { flex: 0 0 390px; overflow-y: auto; }
+        .right-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        h2 { font-size: 18px; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1px solid var(--border); color: var(--primary);}
+
+        .form-group { margin-bottom: 15px; background: #fafafa; padding: 10px; border-radius: 6px; border: 1px solid #eee; }
+        label { display: block; font-size: 13px; color: #606266; margin-bottom: 8px; font-weight: bold; }
+        input[type="text"], input[type="number"], input[type="file"], select { width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 14px;}
+        button { background: var(--primary); color: #fff; border: none; padding: 12px 20px; border-radius: 4px; cursor: pointer; font-size: 15px; width: 100%; font-weight: bold; margin-top: 10px; transition: 0.3s;}
+        button:hover { background: #66b1ff; }
+        button:disabled { background: #a0cfff; cursor: not-allowed; }
+        .hint { font-size: 11px; color: #909399; margin-top: 4px; }
+        .upload-tif-group { background: #ecf5ff; border-color: #b3d8ff; }
+        .upload-tif-group .hint { color: #606266; line-height: 1.5; }
+        .upload-tif-group input[type="file"] { background: #fff; }
+        .file-selected { margin-top: 6px; font-size: 12px; color: #409EFF; word-break: break-all; }
+
+        /* 状态提示块 */
+        .page-status, .result-status {
+            display: none;
+            margin-bottom: 10px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid #b3d8ff;
+            background: #ecf5ff;
+            color: #245b8f;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .page-status.is-warning, .result-status.is-warning { border-color: #f5c6cb; background: #fef0f0; color: #c45656; }
+
+        /* 🚀 新增：分布式步骤指示器样式 */
+        .stage-tracker { display: flex; justify-content: space-between; margin-bottom: 20px; position: relative; padding: 0 20px; }
+        .stage-tracker::before { content: ''; position: absolute; top: 13px; left: 40px; right: 40px; height: 2px; background: #ebeef5; z-index: 0; }
+        .stage-step { display: flex; flex-direction: column; align-items: center; z-index: 1; position: relative; width: 25%; }
+        .step-icon { width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 2px solid #c0c4cc; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: bold; color: #c0c4cc; transition: all 0.3s; }
+        .step-text { font-size: 12px; color: #909399; margin-top: 8px; font-weight: 600; text-align: center; white-space: nowrap; }
+
+        .stage-step.process .step-icon { border-color: #409EFF; background: #409EFF; color: #fff; box-shadow: 0 0 0 4px rgba(64,158,255,0.2); }
+        .stage-step.process .step-text { color: #409EFF; }
+        .stage-step.finish .step-icon { border-color: #67c23a; background: #67c23a; color: #fff; }
+        .stage-step.finish .step-text { color: #67c23a; }
+        .stage-step.error .step-icon { border-color: #f56c6c; background: #f56c6c; color: #fff; box-shadow: 0 0 0 4px rgba(245,108,108,0.2); }
+        .stage-step.error .step-text { color: #f56c6c; }
+
+        .terminal { background: #1e1e1e; border-radius: 6px; flex: 1; display: flex; flex-direction: column; overflow: hidden; font-family: 'Consolas', monospace; font-size: 13px; min-height: 200px; }
+        .term-header { background: #333; padding: 5px 10px; display: flex; gap: 6px; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; }
+        .term-body { padding: 10px; overflow-y: auto; flex: 1; color: #a9b7c6; line-height: 1.6; }
+        .log-time { color: #629755; margin-right: 8px; }
+        .log-msg { color: #cc7832; }
+        .progress-wrapper { margin-top: 15px; }
+        .progress-bar-bg { background: #ebeef5; border-radius: 100px; height: 12px; overflow: hidden; }
+        .progress-bar { background: #67c23a; height: 100%; width: 0%; transition: width 0.3s ease; }
+        .status-text { display: flex; justify-content: space-between; font-size: 12px; color: #909399; margin-top: 5px; }
+
+        /* 结果区域拆分 */
+        #resultView { display: none; height: 100%; flex-direction: column; gap: 10px; min-height: 0; }
+        .result-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px; }
+        .download-bar {
+            flex: 0 0 auto; background: #fff; border: 1px solid #ebeef5; border-radius: 10px; padding: 12px;
+            display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; overflow-x: visible; overflow-y: visible; position: relative;
+        }
+
+        .map-section { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+
+        #map {
+            flex: 1 1 auto;
+            min-block-size: 0;
+            min-height: clamp(360px, 55vh, 560px);
+            border-radius: 6px;
+            border: 1px solid #ddd;
+            background: #0b1220;
+            z-index: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #map .cesium-viewer,
+        #map .cesium-widget,
+        #map .cesium-widget canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        #map .cesium-viewer .cesium-widget-credits {
+            display: none !important;
+        }
+
+        .map-toolbar {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            z-index: 1001;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.92);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.18);
+            backdrop-filter: blur(4px);
+            color: #303133;
+        }
+
+        .map-toolbar label {
+            margin: 0;
+            font-size: 12px;
+            font-weight: 600;
+            color: #303133;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .map-toolbar select {
+            padding: 4px 8px;
+            border: 1px solid #dcdfe6;
+            border-radius: 6px;
+            font-size: 12px;
+            background: #fff;
+        }
+
+        .render-source-badge {
+            font-size: 11px;
+            padding: 4px 8px;
+            border-radius: 999px;
+            background: #f4f4f5;
+            color: #606266;
+            border: 1px solid #e4e7ed;
+            white-space: nowrap;
+        }
+
+        .render-source-badge.wms { background: #ecf5ff; color: #409EFF; border-color: #b3d8ff; }
+        .render-source-badge.png { background: #f0f9eb; color: #67c23a; border-color: #c2e7b0; }
+        .render-source-badge.fallback { background: #fef0f0; color: #c45656; border-color: #fbc4c4; }
+
+        .probe-tooltip {
+            position: fixed;
+            z-index: 3000;
+            display: none;
+            pointer-events: none;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: rgba(30, 30, 30, 0.88);
+            color: #fff;
+            font-size: 12px;
+            line-height: 1.4;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+        }
+
+        /* 点查像元浮层 */
+        .map-cursor-info { position: absolute; bottom: 25px; right: 15px; z-index: 2600; background: rgba(30, 30, 30, 0.85); color: #fff; padding: 10px 15px; border-radius: 6px; font-family: 'Consolas', monospace; font-size: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); backdrop-filter: blur(4px); border: 1px solid rgba(255, 255, 255, 0.2); pointer-events: none; display: none; flex-direction: column; gap: 5px; }
+        .map-cursor-info .val { color: #67c23a; font-weight: bold; font-size: 14px; }
+        .map-cursor-info .coord { color: #a9b7c6; font-size: 11px; }
+
+        /* 动态图例 */
+        .map-legend { position: absolute; left: 15px; bottom: 25px; z-index: 2600; background: rgba(255, 255, 255, 0.95); color: #303133; padding: 12px 15px; border-radius: 8px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); backdrop-filter: blur(4px); border: 1px solid #e4e7ed; }
+        .legend-title { font-weight: bold; margin-bottom: 6px; font-size: 14px; color: #409EFF; border-bottom: 1px solid #ebeef5; padding-bottom: 6px; }
+        .legend-item { display: flex; align-items: center; gap: 10px; }
+        .legend-color { width: 18px; height: 18px; border-radius: 4px; border: 1px solid #c0c4cc; }
+
+        .result-control-panel { background: #f8f9fa; border: 1px solid #e4e7ed; border-radius: 8px; padding: 15px; margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 15px; align-items: end; }
+        .mini-card { background: #fff; border: 1px solid #e4e7ed; border-radius: 8px; padding: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.02); }
+        .mini-card-title { font-size: 14px; font-weight: bold; margin-bottom: 8px; color: #409EFF; border-bottom: 1px solid #ebeef5; padding-bottom: 6px;}
+        .kv { display: grid; grid-template-columns: 90px 1fr; gap: 6px 10px; font-size: 12px; color: #606266; }
+        .kv strong { color: #303133; }
+
+        /* 下载栏与更多下拉菜单 */
+        .download-links { display: flex; flex-wrap: nowrap; gap: 10px; align-items: center; flex: 1 1 auto; min-width: 0; overflow: visible; white-space: nowrap; }
+        .download-btn { padding: 8px 12px; font-size: 12px; border-radius: 8px; background: #ecf5ff; color: #409EFF; font-weight: 700; text-decoration: none; border: 1px solid #b3d8ff; transition: all 0.2s ease; }
+        .download-btn:hover { background: #409EFF; color: #fff; border-color: #409EFF; }
+        .download-btn.primary { background: #67c23a; border-color: #67c23a; color: #fff; }
+        .download-btn.primary:hover { background: #85ce61; border-color: #85ce61; }
+
+        .more-menu { position: relative; display: inline-flex; flex: 0 0 auto; }
+        .more-btn { display: inline-flex; align-items: center; justify-content: center; height: 34px; min-width: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #dcdfe6; background: #fff; color: #303133; cursor: pointer; }
+        .more-btn:hover { border-color: #409EFF; color: #409EFF; }
+        .more-dropdown { position: absolute; right: 0; bottom: calc(100% + 8px); min-width: 220px; background: rgba(255, 255, 255, 0.98); border: 1px solid #ebeef5; border-radius: 10px; box-shadow: 0 10px 24px rgba(0,0,0,0.12); padding: 8px; display: none; z-index: 2000; }
+        .more-dropdown.open { display: block; }
+        .more-dropdown a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px; border-radius: 8px; text-decoration: none; color: #303133; border: 1px solid transparent; font-size: 13px;}
+        .more-dropdown a:hover { background: #ecf5ff; border-color: #b3d8ff; }
+        .more-dropdown .tag { font-size: 11px; padding: 2px 6px; border-radius: 999px; color: #409EFF; background: rgba(64,158,255,0.12); }
+
+        .download-bar::-webkit-scrollbar, .download-links::-webkit-scrollbar { display: none; }
+        .download-bar::before, .download-bar::after { content: ""; position: absolute; top: 0; bottom: 0; width: 22px; pointer-events: none; opacity: 0.9; }
+        .download-bar::before { left: 0; background: linear-gradient(to right, rgba(255,255,255,0.98), rgba(255,255,255,0)); }
+        .download-bar::after { right: 0; background: linear-gradient(to left, rgba(255,255,255,0.98), rgba(255,255,255,0)); }
+
+        @media (min-width: 1600px) { .container { width: 96%; } .left-panel { flex: 0 0 420px; } }
+        @media (max-width: 1100px) {
+            body { padding: 10px; }
+            .container { flex-direction: column; height: auto; }
+            .left-panel { flex: none; width: 100%; }
+            .right-panel { min-height: 700px; }
+            #map { min-height: 520px; }
+            .download-bar { flex-wrap: wrap; overflow-x: visible; }
+            .download-links { flex-wrap: wrap; white-space: normal; }
+            .download-bar::before, .download-bar::after { display: none; }
+        }
+
+        /* 历史任务面板（参考 satellite，适配 RGB 浅色主题） */
+        .left-view { display: flex; flex-direction: column; min-height: 0; }
+        .view-nav { margin-bottom: 10px; }
+        .nav-btn {
+            width: auto;
+            margin-top: 0;
+            padding: 8px 12px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .nav-btn.ghost {
+            background: #fff;
+            color: #606266;
+            border: 1px solid var(--border);
+        }
+        .nav-btn.ghost:hover { background: #f5f7fa; color: var(--primary); border-color: #b3d8ff; }
+        .nav-btn.primary { margin-bottom: 12px; }
+
+        .history-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin: 4px 0 8px;
+            font-size: 13px;
+            color: #606266;
+            font-weight: 600;
+        }
+        .history-toolbar button {
+            border: 1px solid var(--border);
+            background: #fff;
+            color: #606266;
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            width: auto;
+            margin-top: 0;
+        }
+        .history-toolbar button:hover { border-color: var(--primary); color: var(--primary); }
+
+        .history-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+        .history-item {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #fafafa;
+            padding: 10px 12px;
+        }
+        .history-item-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        .history-status {
+            font-size: 11px;
+            border-radius: 999px;
+            padding: 2px 8px;
+            border: 1px solid #dcdfe6;
+            white-space: nowrap;
+        }
+        .history-status.succeeded { color: #67c23a; border-color: #c2e7b0; background: #f0f9eb; }
+        .history-status.failed { color: #f56c6c; border-color: #fbc4c4; background: #fef0f0; }
+        .history-status.running,
+        .history-status.created { color: #e6a23c; border-color: #f5dab1; background: #fdf6ec; }
+        .history-meta { font-size: 12px; color: #909399; line-height: 1.45; word-break: break-all; }
+        .history-actions { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
+        .history-actions button {
+            border: 1px solid #b3d8ff;
+            background: #ecf5ff;
+            color: #409EFF;
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            width: auto;
+            margin-top: 0;
+        }
+        .history-actions button.danger {
+            border-color: #fbc4c4;
+            background: #fef0f0;
+            color: #f56c6c;
+        }
+        .history-actions button.secondary {
+            border-color: #dcdfe6;
+            background: #fff;
+            color: #606266;
+        }
+        .detail-kv { font-size: 12px; line-height: 1.6; color: #606266; margin-top: 10px; }
+        .detail-kv b { color: #303133; font-weight: 600; }
+        #detailError {
+            margin-top: 10px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid #fbc4c4;
+            background: #fef0f0;
+            color: #c45656;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="panel left-panel">
+        <div id="historyView" class="left-view">
+        <h2>🌾 RGB 智能处方引擎</h2>
+            <button id="startNewTaskBtn" type="button" class="nav-btn primary">🚀 新建分析任务</button>
+            <div class="history-toolbar">
+                <span>历史任务</span>
+                <button id="historyRefreshBtn" type="button">刷新</button>
+            </div>
+            <div id="historyStatus" class="hint">正在加载历史任务...</div>
+            <div id="historyTaskList" class="history-list"></div>
+            </div>
+
+        <div id="newTaskView" class="left-view" style="display:none;">
+            <div class="view-nav">
+                <button id="backFromNewTaskBtn" type="button" class="nav-btn ghost">← 返回历史</button>
+            </div>
+            <h2>🌾 RGB 智能处方引擎</h2>
+            <div id="pageStatus" class="page-status"></div>
+            <form id="uploadForm">
+            <div class="form-group upload-tif-group">
+                <label>RGB 合成影像（单张 TIF）</label>
+                <input type="file" id="image" accept=".tif,.tiff,image/tiff">
+                <div class="hint">请上传<strong>已合成的 RGB 三波段</strong> GeoTIFF（.tif / .tiff）。当前版本仅支持单文件上传，不支持多波段分文件框选。</div>
+                <div id="selectedFileName" class="file-selected" style="display:none;"></div>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <div class="form-group" style="flex: 2;">
+                    <label>肥料类型</label>
+                    <select id="fertilizer_type" onchange="toggleCustomNitrogen()">
+                        <option value="urea" selected>尿素 (含氮约 46%)</option>
+                        <option value="ammonium_sulfate">硫酸铵 (含氮约 21%)</option>
+                        <option value="mono_ammonium_phosphate">磷酸一铵 (含氮约 11%)</option>
+                        <option value="custom">自定义 (手工输入)</option>
+                    </select>
+                </div>
+                <div class="form-group" style="flex: 1; display: none; background: #fffbe6; border-color: #ffe58f;" id="customNitrogenArea">
+                    <label style="color: #faad14;">含氮量 (%)</label>
+                    <input type="number" step="0.1" id="nitrogen_percent" placeholder="15.5">
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <div class="form-group" style="flex: 1;">
+                    <label>基准施氮量 Ns</label>
+                    <input type="number" step="0.1" id="Ns" value="100">
+                </div>
+                <div class="form-group" style="flex: 1;">
+                    <label>移栽天数 DAT</label>
+                    <input type="number" id="DAT" value="30">
+                </div>
+                <div class="form-group" style="flex: 1;">
+                    <label>分级数 (Levels)</label>
+                    <input type="number" id="levels" value="3" min="1" max="10">
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <div class="form-group" style="flex: 1;">
+                    <label>特征模式 (x_mode)</label>
+                    <select id="x_mode">
+                        <option value="r-b" selected>r-b (推荐)</option>
+                        <option value="g-r">g-r</option>
+                    </select>
+                </div>
+                <div class="form-group" style="flex: 1;">
+                    <label>PNC 缩放系数</label>
+                    <input type="number" step="0.1" id="pnc_scale" value="10.0">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>植被指数模式</label>
+                <select id="veg_index_mode">
+                    <option value="exg" selected>ExG（默认）</option>
+                    <option value="vari">VARI</option>
+                    <option value="hybrid">ExG + VARI 混合</option>
+                </select>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <div class="form-group" style="flex: 1;">
+                    <label>实际面积校准 (亩, 选填)</label>
+                    <input type="number" step="0.1" id="actual_area" placeholder="针对无坐标系影像">
+                </div>
+                <div class="form-group" style="flex: 1;">
+                    <label>水稻品种 (可选)</label>
+                    <select id="crop_variety">
+                        <option value="general" selected>默认通用</option>
+                        <option value="indica">籼稻 (Indica)</option>
+                        <option value="japonica">粳稻 (Japonica)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>双期长势对比 (选填)</label>
+                <input type="file" id="comparePreviousImage" accept=".tif,.tiff">
+                <div class="hint">若上传上一期 RGB 影像，可生成差值分析</div>
+            </div>
+
+            <input type="hidden" id="levelRanges" value="">
+
+            <button type="submit" id="btnUpload">🚀 启动算法核心引擎</button>
+        </form>
+        </div>
+
+        <div id="detailView" class="left-view" style="display:none;">
+            <div class="view-nav">
+                <button id="backFromDetailBtn" type="button" class="nav-btn ghost">← 返回历史</button>
+            </div>
+            <h2>📋 任务详情</h2>
+            <div id="detailLoadStatus" class="hint">正在加载...</div>
+            <div id="detailMeta"></div>
+            <div id="detailParamsBody" class="detail-kv"></div>
+            <div id="detailError" style="display:none;">
+                <div id="detailErrorBody"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel right-panel">
+        <div id="progressView" style="display: flex; flex-direction: column; height: 100%;">
+            <h2 style="border-bottom: none; margin-bottom: 15px;">🖥️ 核心算法终端 (Backend Output)</h2>
+
+            <!-- 步骤指示器 -->
+            <div id="stageTracker" class="stage-tracker"></div>
+
+            <div class="terminal">
+                <div class="term-header">
+                    <div class="dot" style="background:#ff5f56;"></div><div class="dot" style="background:#ffbd2e;"></div><div class="dot" style="background:#27c93f;"></div>
+                    <span style="margin-left:auto; color:#888; font-size:12px;">Algorithm Log Stream</span>
+                </div>
+                <div class="term-body" id="termBody">
+                    <div><span class="log-msg" style="color:#a9b7c6">系统就绪，等待下发数据...</span></div>
+                </div>
+            </div>
+            <div class="progress-wrapper">
+                <div class="progress-bar-bg"><div class="progress-bar" id="progressBar"></div></div>
+                <div class="status-text"><span id="statusMsg">待命</span><span id="statusTime">0.0s</span></div>
+            </div>
+        </div>
+
+        <div id="resultView">
+            <div class="result-scroll">
+                <div class="map-section">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; flex-wrap: wrap;">
+                        <h3 style="color: #67c23a; margin: 0;">🗺️ 施肥处方地理映射图</h3>
+                        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                            <span id="renderSourceBadge" class="render-source-badge">渲染：未加载</span>
+                        <span id="statsText" style="font-size: 12px; color: #666; background: #f4f4f5; padding: 4px 10px; border-radius: 12px;"></span>
+                        </div>
+                    </div>
+                    <div id="resultStatus" class="result-status"></div>
+
+                    <div id="map">
+                        <div class="map-toolbar">
+                            <label>
+                                底图
+                                <select id="basemapSelect">
+                                    <option value="satellite_dense" selected>卫星影像</option>
+                                    <option value="osm">OpenStreetMap</option>
+                                    <option value="gaode">高德影像</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div id="cursorInfo" class="map-cursor-info">
+                            <div>📍 <span class="coord" id="cursorCoord">点击地图可查询像元</span></div>
+                            <div>💧 推荐施肥: <span class="val" id="cursorVal">等待查询</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="result-control-panel">
+                    <div class="mini-card">
+                        <div class="mini-card-title">🧪 点查像元值</div>
+                        <div class="hint">点击地图任意位置后，实时显示 AGB / NNI / 建议施肥量</div>
+                        <div id="pixelValuePanel" class="kv" style="margin-top: 10px;">
+                            <span>状态</span><strong>等待点击地图</strong>
+                        </div>
+                    </div>
+                    <div class="mini-card">
+                        <div class="mini-card-title">📈 双期长势对比</div>
+                        <button type="button" id="btnGrowthCompare" style="margin-top: 0; padding: 8px; font-size: 13px;" onclick="runGrowthCompare()">🚀 运行差值图分析</button>
+                        <div id="growthComparePanel" class="kv" style="margin-top: 10px;">
+                            <span>状态</span><strong>未执行</strong>
+                        </div>
+                    </div>
+                    <div class="mini-card">
+                        <div class="mini-card-title">🎛️ 手动分级区间</div>
+                        <input type="text" id="manualRangesInput" placeholder="如: 80-100; 100-120" style="margin-bottom: 8px;">
+                        <button type="button" style="margin-top: 0; padding: 8px; font-size: 13px;" onclick="recalculateRanges()">🔄 应用重绘</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 吸底下载栏 -->
+            <div class="download-bar">
+                <div class="download-links" id="downloadLinks"></div>
+                <button style="margin-left: auto; margin-top: 0; background: #909399; padding: 8px 10px; font-size: 13px; width: 140px;" onclick="resetUI()">← 返回重开任务</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="probeTooltip" class="probe-tooltip"></div>
+
+<script>
+    const RGB_BASE = window.__RGB_MOUNT || (() => {
+        const m = location.pathname.match(/^\/(satellite|cultivation|rgb|uav)\b/);
+        return m ? m[0] : '';
+    })();
+    function rgbApi(path) {
+        const suffix = String(path || '').trim();
+        if (!suffix) return RGB_BASE || '';
+        if (/^https?:\/\//i.test(suffix)) return suffix;
+        const base = RGB_BASE || '';
+        if (base && suffix.startsWith(base)) return suffix;
+        return `${base}${suffix.startsWith('/') ? suffix : '/' + suffix}`;
+    }
+    /** API 返回的 /resources/... 或 api/... 路径统一加 Mount 前缀 */
+    function rgbResourceUrl(path) {
+        return rgbApi(String(path || '').trim());
+    }
+
+    let currentTaskResult = null;
+    let currentSourceFileName = null;
+    let previousCompareFile = null;
+    let lastFormData = null;
+
+    // === UI / 工具方法 ===
+    function updateSelectedFileHint() {
+        const input = document.getElementById('image');
+        const hintEl = document.getElementById('selectedFileName');
+        const file = input && input.files && input.files[0];
+        if (!hintEl) return;
+        if (!file) {
+            hintEl.style.display = 'none';
+            hintEl.textContent = '';
+            return;
+        }
+        const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+        hintEl.textContent = `已选择：${file.name}（${sizeMb} MB）`;
+        hintEl.style.display = 'block';
+    }
+
+    document.getElementById('image').addEventListener('change', updateSelectedFileHint);
+
+    function toggleCustomNitrogen() {
+        const type = document.getElementById('fertilizer_type').value;
+        document.getElementById('customNitrogenArea').style.display = (type === 'custom') ? 'block' : 'none';
+    }
+
+    function setInlineStatus(elementId, message = '', isWarning = false) {
+        const statusEl = document.getElementById(elementId);
+        if (!statusEl) return;
+        statusEl.innerText = message;
+        statusEl.style.display = message ? 'block' : 'none';
+        statusEl.classList.toggle('is-warning', Boolean(message) && Boolean(isWarning));
+    }
+    function setPageStatus(message = '', isWarning = false) { setInlineStatus('pageStatus', message, isWarning); }
+    function setResultStatus(message = '', isWarning = false) { setInlineStatus('resultStatus', message, isWarning); }
+
+    function appendLog(msg, isError = false) {
+        const termBody = document.getElementById('termBody');
+        const time = new Date().toLocaleTimeString('en-GB');
+        termBody.innerHTML += `<div><span class="log-time">[${time}]</span> <span style="${isError ? 'color:#ff5f56;' : 'color:#a9b7c6;'}">${msg}</span></div>`;
+        termBody.scrollTop = termBody.scrollHeight;
+    }
+
+    function scheduleMapLayoutRefresh() {
+        if (!mapApi || !mapApi.viewer) return;
+        if (window.__mapInvalidateScheduled) return;
+        window.__mapInvalidateScheduled = true;
+        requestAnimationFrame(() => {
+            window.__mapInvalidateScheduled = false;
+            try { mapApi.viewer.resize(); } catch (e) {}
+        });
+    }
+
+    function setRenderSourceBadge(sourceText) {
+        const el = document.getElementById('renderSourceBadge');
+        if (!el) return;
+        const src = String(sourceText || '未加载');
+        el.textContent = `渲染：${src}`;
+        el.classList.remove('wms', 'png', 'fallback');
+        if (src === 'GeoServer WMS') el.classList.add('wms');
+        else if (src === 'PNG Overlay') el.classList.add('png');
+        else if (src !== '未加载') el.classList.add('fallback');
+    }
+
+    function resetUI() {
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+        currentTaskResult = null;
+        currentTaskId = null;
+        document.getElementById('progressView').style.display = 'flex';
+        document.getElementById('resultView').style.display = 'none';
+
+        const tracker = document.getElementById('stageTracker');
+        if (tracker) tracker.innerHTML = '';
+
+        document.getElementById('termBody').innerHTML = '<div><span class="log-msg" style="color:#a9b7c6">系统就绪，等待下发数据...</span></div>';
+        document.getElementById('progressBar').style.width = '0%';
+        document.getElementById('progressBar').style.background = '#67c23a';
+        document.getElementById('statusMsg').innerText = '待命';
+        document.getElementById('statusTime').innerText = '0.0s';
+        document.getElementById('downloadLinks').innerHTML = '';
+        document.getElementById('statsText').innerText = '';
+        document.getElementById('pixelValuePanel').innerHTML = '<span>状态</span><strong>等待点击地图</strong>';
+        document.getElementById('growthComparePanel').innerHTML = '<span>状态</span><strong>未执行</strong>';
+        setPageStatus('');
+        clearResultMapView();
+    }
+
+    /** 离开历史详情时清理右侧地图与结果区（不影响进行中的轮询任务） */
+    function clearResultMapView() {
+        currentTaskResult = null;
+        document.getElementById('progressView').style.display = 'flex';
+        document.getElementById('resultView').style.display = 'none';
+        setResultStatus('');
+        setRenderSourceBadge('未加载');
+        document.getElementById('statsText').innerText = '';
+        document.getElementById('downloadLinks').innerHTML = '';
+        document.getElementById('pixelValuePanel').innerHTML = '<span>状态</span><strong>等待点击地图</strong>';
+        currentRenderMode = 'none';
+        currentLegendConfig = null;
+        if (mapApi) {
+            mapApi.clearRxLayer();
+            mapApi.clearLocalPreviewLayer();
+            mapApi.disableWmsPixelProbe();
+        }
+        const oldLegend = document.getElementById('dynamic-legend');
+        if (oldLegend) oldLegend.remove();
+        const cursorInfo = document.getElementById('cursorInfo');
+        if (cursorInfo) cursorInfo.style.display = 'none';
+        if (probeTooltip) probeTooltip.style.display = 'none';
+    }
+
+    // === 地图相关（Cesium + WMS 优先） ===
+    let mapApi = null;
+    let mapClickHandler = null;
+    let currentLegendConfig = null;
+    let currentRenderMode = 'none';
+    const probeTooltip = document.getElementById('probeTooltip');
+
+    function getCesiumBaseUrl() {
+        const base = RGB_BASE || '';
+        return `${base}/assets/vendor/cesium/`;
+    }
+
+    function initMap() {
+        if (!mapApi) {
+            if (typeof createRgbCesiumMap !== 'function') {
+                setResultStatus('Cesium 地图脚本未加载，请检查 /assets/vendor/cesium/ 与 cesium-map.js', true);
+                return;
+            }
+            mapApi = createRgbCesiumMap('map', { cesiumBaseUrl: getCesiumBaseUrl() });
+            mapApi.applyBasemapSelection(document.getElementById('basemapSelect').value || 'satellite_dense');
+            bindMapClickInspect();
+        }
+        scheduleMapLayoutRefresh();
+    }
+
+    function bindMapClickInspect() {
+        if (!mapApi || !mapApi.viewer) return;
+        if (mapClickHandler) {
+            try { mapClickHandler.destroy(); } catch (e) {}
+            mapClickHandler = null;
+        }
+        mapClickHandler = new Cesium.ScreenSpaceEventHandler(mapApi.viewer.scene.canvas);
+        mapClickHandler.setInputAction(function (movement) {
+            const cartesian = mapApi.viewer.camera.pickEllipsoid(
+                movement.position,
+                mapApi.viewer.scene.globe.ellipsoid
+            );
+            if (!cartesian) return;
+            const carto = Cesium.Cartographic.fromCartesian(cartesian);
+            const lat = Cesium.Math.toDegrees(carto.latitude);
+            const lng = Cesium.Math.toDegrees(carto.longitude);
+            onMapClickInspectPixel({ latlng: { lat, lng } });
+        }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+    }
+
+    document.getElementById('basemapSelect').addEventListener('change', (e) => {
+        if (mapApi) mapApi.applyBasemapSelection(e.target.value);
+    });
+
+    function resolveWmsConfig(data) {
+        const ms = (data && (data.map_service || data.mapService)) || {};
+        const url = String(ms.wmsUrl || data.wmsUrl || '').trim();
+        const layers = String(ms.wmsGetmapLayers || data.wmsLayer || '').trim();
+        if (!url || !layers) return null;
+        if (ms.isPublished === false) return null;
+        return { url, layers, workspace: ms.workspace || '', layerName: ms.layerName || '' };
+    }
+
+    function resolveWmsBboxFromData(data) {
+        const ms = (data && (data.map_service || data.mapService)) || {};
+        const bbox = ms.latLonBbox || ms.lat_lon_bbox;
+        return Array.isArray(bbox) && bbox.length === 4 ? bbox : null;
+    }
+
+    function resolveLegendConfig(data, stats) {
+        const ms = (data && (data.map_service || data.mapService)) || {};
+        const snap = ms.legendSnapshot || ms.legend_snapshot;
+        if (snap && typeof snap === 'object' && Object.keys(snap).length) return snap;
+        if (stats && stats.legend_config && typeof stats.legend_config === 'object') return stats.legend_config;
+        const rates = Array.isArray(stats && stats.level_rates) ? stats.level_rates : [];
+        if (rates.length >= 2) {
+            return {
+                kind: 'zone_id',
+                unit: 'kg/ha',
+                zones: rates.map((rate, idx) => ({
+                    id: idx + 1,
+                    label: `等级${idx + 1}`,
+                    rate: Number(rate),
+                })),
+            };
+        }
+        return null;
+    }
+
+    function extractWmsFeatureValue(features) {
+        if (!features || !features.length) return null;
+        const first = features[0] || {};
+        const props = first.data || first.properties || {};
+        if (!props || typeof props !== 'object') return null;
+        const preferredKeys = ['GRAY_INDEX', 'Gray_Index', 'value', 'VALUE', '1'];
+        for (const key of preferredKeys) {
+            if (props[key] !== undefined && props[key] !== null && props[key] !== '') {
+                const num = Number(props[key]);
+                if (Number.isFinite(num)) return num;
+            }
+        }
+        for (const val of Object.values(props)) {
+            const num = Number(val);
+            if (Number.isFinite(num) && num > -9000) return num;
+        }
+        return null;
+    }
+
+    function classifyRgbWmsValue(value, legendConfig) {
+        if (!Number.isFinite(value)) return null;
+        const zones = (legendConfig && legendConfig.zones) || [];
+        const zid = Math.round(value);
+        const zone = zones.find((z) => Number(z.id) === zid) || zones[zid - 1];
+        if (zone) {
+            const rate = zone.rate != null ? zone.rate : zone.dose_kg_ha;
+            const doseText = Number.isFinite(Number(rate)) ? `${Number(rate).toFixed(1)} kg/ha` : `${value.toFixed(1)}`;
+            return { doseText, growth: zone.label || `等级 ${zid}` };
+        }
+        return { doseText: `${value.toFixed(1)}`, growth: '像元值' };
+    }
+
+    function handleWmsPixelProbe(evt) {
+        if (!probeTooltip) return;
+        if (!evt || !evt.visible) {
+            probeTooltip.style.display = 'none';
+            return;
+        }
+        const value = extractWmsFeatureValue(evt.features);
+        if (value === null) {
+            probeTooltip.style.display = 'none';
+            return;
+        }
+        const classified = classifyRgbWmsValue(value, currentLegendConfig);
+        if (!classified) {
+            probeTooltip.style.display = 'none';
+            return;
+        }
+        probeTooltip.style.display = 'block';
+        probeTooltip.style.left = `${evt.movement.endPosition.x + 12}px`;
+        probeTooltip.style.top = `${evt.movement.endPosition.y + 12}px`;
+        probeTooltip.innerHTML = `${escapeHtml(classified.doseText)}<br>${escapeHtml(classified.growth)}`;
+    }
+
+    function escapeHtml(s) {
+        return String(s || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    async function renderRxWms(wmsConfig, data, bounds) {
+        const bbox = resolveWmsBboxFromData(data);
+        mapApi.loadWmsLayer({ ...wmsConfig, bbox });
+        setRenderSourceBadge('GeoServer WMS');
+        appendLog(`[Map] 已加载 WMS 图层: ${wmsConfig.layers}`);
+        if (!mapApi.flyToWmsExtent(bbox) && bounds) {
+            mapApi.fitBounds(bounds);
+        }
+        mapApi.enableWmsPixelProbe(handleWmsPixelProbe);
+        currentRenderMode = 'wms';
+    }
+
+    function collectBaseParams() {
+        return {
+            Ns: Number(document.getElementById('Ns').value || 100),
+            DAT: Number(document.getElementById('DAT').value || 30),
+            x_mode: document.getElementById('x_mode').value,
+            pnc_scale: Number(document.getElementById('pnc_scale').value || 10),
+            veg_index_mode: document.getElementById('veg_index_mode').value,
+        };
+    }
+
+    document.getElementById('comparePreviousImage').addEventListener('change', (e) => {
+        previousCompareFile = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+    });
+
+    // === 任务提交流程 ===
+    document.getElementById('uploadForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = new FormData();
+            const file = document.getElementById('image').files[0];
+        if (!file) {
+            setPageStatus('请先选择一张 RGB 合成 TIF 影像', true);
+            return;
+        }
+        const lowerName = (file.name || '').toLowerCase();
+        if (!lowerName.endsWith('.tif') && !lowerName.endsWith('.tiff')) {
+            setPageStatus('仅支持 .tif / .tiff 格式的 RGB 合成影像', true);
+            return;
+        }
+
+            currentSourceFileName = file.name;
+            fd.append('image', file);
+        const targetUrl = rgbApi('/api/start-prescription');
+
+        const fertType = document.getElementById('fertilizer_type').value;
+        fd.append('fertilizer_type', fertType);
+        if (fertType === 'custom') fd.append('nitrogen_percent', document.getElementById('nitrogen_percent').value);
+
+        fd.append('Ns', document.getElementById('Ns').value);
+        fd.append('DAT', document.getElementById('DAT').value);
+        fd.append('levels', document.getElementById('levels').value);
+        fd.append('x_mode', document.getElementById('x_mode').value);
+        fd.append('pnc_scale', document.getElementById('pnc_scale').value);
+        fd.append('veg_index_mode', document.getElementById('veg_index_mode').value);
+        fd.append('crop_variety', document.getElementById('crop_variety').value);
+        if (document.getElementById('actual_area').value) fd.append('actual_area_mu', document.getElementById('actual_area').value);
+
+        fd.append('level_ranges', document.getElementById('levelRanges').value);
+
+        lastFormData = { url: targetUrl, fd: fd };
+        submitTask(targetUrl, fd);
+    };
+
+    function recalculateRanges() {
+        if (!lastFormData) return;
+        const ranges = document.getElementById('manualRangesInput').value.trim();
+        document.getElementById('levelRanges').value = ranges;
+        lastFormData.fd.set('level_ranges', ranges);
+        resetUI();
+        appendLog(`[System] 触发二次渲染，用户指定分级阈值: ${ranges || '自动模式'}`);
+        submitTask(lastFormData.url, lastFormData.fd);
+    }
+
+    let pollTimer = null;
+    let currentTaskId = null;
+    let renderedLogCount = 0;
+
+    async function submitTask(url, fd) {
+        document.getElementById('btnUpload').disabled = true;
+        setPageStatus('任务已提交，正在请求后端启动诊断...');
+        appendLog('🚀 [前端] 正在向后端算法引擎输送数据...');
+        try {
+            const res = await fetch(url, { method: 'POST', body: fd });
+            const data = await res.json();
+            const taskId = data.task_id || (data.data && data.data.task_id);
+            if (res.ok && taskId) {
+                setPageStatus('任务已创建，正在持续获取处理进度...');
+                startPolling(taskId);
+            } else {
+                setPageStatus(`引擎拒载: ${data.message || data.msg || '未知错误'}`, true);
+                document.getElementById('btnUpload').disabled = false;
+            }
+        } catch (err) {
+            setPageStatus(`网络错误: ${err}`, true);
+            document.getElementById('btnUpload').disabled = false;
+        }
+    }
+
+    function startPolling(taskId) {
+        currentTaskId = taskId;
+        // 高频轮询日志与进度，减少前端体感卡顿
+        pollTimer = setInterval(fetchProgress, 300);
+    }
+
+    async function fetchProgress() {
+        if (!currentTaskId) return;
+        try {
+            const res = await fetch(rgbApi(`/api/progress/${currentTaskId}`));
+            const payload = await res.json();
+            const data = payload.data || payload;
+
+            document.getElementById('progressBar').style.width = (data.progress ?? data.pct ?? 0) + '%';
+            document.getElementById('statusMsg').innerText = data.message || data.msg || payload.msg || '后台计算中...';
+            document.getElementById('statusTime').innerText = `${data.elapsed_seconds || 0}s`;
+
+            // 渲染四个大阶段的步骤条
+            const stages = Array.isArray(payload.stages) ? payload.stages : (Array.isArray(data.stages) ? data.stages : []);
+            if (stages.length > 0) {
+                const tracker = document.getElementById('stageTracker');
+                if (tracker) {
+                    let html = '';
+                    stages.forEach((stage, idx) => {
+                        let iconContent = idx + 1;
+                        if (stage.status === 'finish') iconContent = '✓';
+                        if (stage.status === 'error') iconContent = '✗';
+
+                        html += `
+                        <div class="stage-step ${stage.status}">
+                            <div class="step-icon">${iconContent}</div>
+                            <div class="step-text">${stage.name}</div>
+                        </div>`;
+                    });
+                    tracker.innerHTML = html;
+                }
+            }
+
+            const logs = Array.isArray(payload.logs) ? payload.logs : (data.logs || []);
+            if (logs.length < renderedLogCount) {
+                document.getElementById('termBody').innerHTML = '';
+                renderedLogCount = 0;
+            }
+            for (let i = renderedLogCount; i < logs.length; i += 1) {
+                const item = logs[i] || {};
+                appendLog(item.msg || '', item.time || '');
+            }
+            renderedLogCount = logs.length;
+
+            if (data.status === 'finished' || data.status === 'success') {
+                clearInterval(pollTimer);
+                document.getElementById('btnUpload').disabled = false;
+                setPageStatus('');
+                appendLog('✅ [后端] 算法闭环完成，透明叠加图已生成！');
+                const merged = Object.assign({}, data.result || {});
+                const runId = data.runId || payload.runId;
+                if (runId) merged.runId = runId;
+                showResult(merged, { runId: runId });
+                if (typeof loadHistoryTasks === 'function') loadHistoryTasks();
+            } else if (data.status === 'error') {
+                clearInterval(pollTimer);
+                document.getElementById('btnUpload').disabled = false;
+                document.getElementById('progressBar').style.background = '#ff5f56';
+                setPageStatus(data.error || data.msg, true);
+                appendLog(data.error || data.msg, true);
+            }
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    // === 渲染下拉下载列表 ===
+    function renderDownloadLinks(taskId, taskDir, result) {
+        const container = document.getElementById('downloadLinks');
+        if (!container) return;
+        container.innerHTML = '';
+
+        const zips = result.zip_bundles || {};
+        const baseResUrl = rgbApi(`/resources/output/${taskDir}`);
+        const downloadGroups = result.download_groups || {};
+        const prescriptionGrp = downloadGroups.prescription_main || {};
+        const overlayUrl = rgbResourceUrl(
+            result.fertilizer_overlay_png_url || prescriptionGrp.overlay_png_url || `/resources/output/${taskDir}/fertilizer_overlay.png`
+        );
+
+        const links = [
+            { label: '📦 归档当前任务集 (ZIP)', href: rgbResourceUrl(zips.project_all ? `/${zips.project_all}` : `/api/download-zip/${taskDir}`), className: 'download-btn primary' },
+            { label: '🧭 施肥处方图包 (TIF+TFW+PRJ)', href: rgbResourceUrl(zips.fertilizer_map_bundle ? `/${zips.fertilizer_map_bundle}` : `/api/download-pack/fertilizer_map/${taskDir}`), className: 'download-btn' },
+            { label: '🗂️ 农机处方包 (TIF+TFW)', href: rgbResourceUrl(`/api/download-pack/prescription/${taskDir}`), className: 'download-btn' },
+            { label: '🖼️ 下载透明处方贴图', href: overlayUrl, className: 'download-btn' },
+            { label: '📄 专家分析报告 (PDF)', href: `${baseResUrl}/analysis_report_rgb.pdf`, className: 'download-btn' },
+        ].filter(item => item.href);
+
+        const primary = links[0];
+        const secondary = links[1];
+        const rest = links.slice(2);
+
+        function appendLink(parent, item) {
+            const a = document.createElement('a');
+            a.className = item.className;
+            a.href = item.href;
+            a.target = '_blank';
+            a.innerText = item.label;
+            parent.appendChild(a);
+        }
+
+        if (primary) appendLink(container, primary);
+        if (secondary) appendLink(container, secondary);
+
+        if (rest.length > 0) {
+            const menu = document.createElement('div');
+            menu.className = 'more-menu';
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'more-btn';
+            btn.textContent = '⋯';
+
+            const dropdown = document.createElement('div');
+            dropdown.className = 'more-dropdown';
+
+            rest.forEach(item => {
+                const a = document.createElement('a');
+                a.href = item.href;
+                a.target = '_blank';
+                a.innerHTML = `<span>${item.label}</span><span class="tag">下载</span>`;
+                dropdown.appendChild(a);
+            });
+
+            const closeDropdown = () => dropdown.classList.remove('open');
+            btn.addEventListener('click', (e) => { e.stopPropagation(); dropdown.classList.toggle('open'); });
+
+            document.addEventListener('click', (evt) => {
+                if (evt.target.closest('.more-menu')) return;
+                closeDropdown();
+            });
+
+            menu.appendChild(btn);
+            menu.appendChild(dropdown);
+            container.appendChild(menu);
+        }
+    }
+
+    // === 渲染结果视图与动态图例 ===
+    async function showResult(result, progressMeta) {
+        currentTaskResult = result || {};
+        if (progressMeta) {
+            if (progressMeta.runId && !currentTaskResult.runId) currentTaskResult.runId = progressMeta.runId;
+            if (progressMeta.mapService && !currentTaskResult.mapService) {
+                currentTaskResult.mapService = progressMeta.mapService;
+                currentTaskResult.map_service = progressMeta.mapService;
+            }
+        }
+
+        document.getElementById('progressView').style.display = 'none';
+        document.getElementById('resultView').style.display = 'flex';
+        setResultStatus('');
+
+        initMap();
+        if (!mapApi) return;
+
+        mapApi.clearRxLayer();
+        mapApi.clearLocalPreviewLayer();
+        mapApi.disableWmsPixelProbe();
+        currentRenderMode = 'none';
+
+        const taskDir = result.task_dir || '';
+        const stats = result.stats || {};
+        currentLegendConfig = resolveLegendConfig(result, stats);
+        const downloadGroups = result.download_groups || {};
+        const prescriptionGrp = downloadGroups.prescription_main || {};
+        const bounds = stats.bounds;
+
+        const pngUrl = rgbResourceUrl(
+            result.fertilizer_overlay_png_url || prescriptionGrp.overlay_png_url || `/resources/output/${taskDir}/fertilizer_overlay.png`
+        );
+
+        const wmsConfig = resolveWmsConfig(result);
+        if (wmsConfig) {
+            try {
+                await renderRxWms(wmsConfig, result, bounds);
+            } catch (err) {
+                appendLog(`WMS 加载失败，回退 PNG overlay: ${err.message || err}`, true);
+                setResultStatus(`WMS 图层加载失败，已回退 PNG 贴图：${err.message || err}`, true);
+            }
+        }
+
+        if (currentRenderMode !== 'wms') {
+        if (pngUrl && bounds) {
+                mapApi.loadImageBoundsLayer(pngUrl, bounds);
+                mapApi.fitBounds(bounds);
+                setRenderSourceBadge('PNG Overlay');
+                currentRenderMode = 'png';
+        } else {
+                setRenderSourceBadge('未加载');
+                setResultStatus('未能获取 WMS 或 PNG 贴图数据，地图可能无法渲染。若已配置 GeoServer，请检查 AUTO_PUBLISH_WMS 与 run map-service。', true);
+            }
+        }
+
+        const areaHa = stats.total_area_ha ? Number(stats.total_area_ha).toFixed(2) : '--';
+        const areaMu = stats.total_area_ha ? (Number(stats.total_area_ha) * 15).toFixed(1) : '--';
+        const pMin = Number.isFinite(stats.prescription_min) ? Number(stats.prescription_min).toFixed(1) : '--';
+        const pMax = Number.isFinite(stats.prescription_max) ? Number(stats.prescription_max).toFixed(1) : '--';
+        const runHint = result.runId ? ` | runId: ${result.runId}` : '';
+        document.getElementById('statsText').innerText = `解析面积: ${areaHa} ha (${areaMu} 亩) | 处方极值: ${pMin} - ${pMax} kg/ha | 指数: ${stats.veg_index_mode || 'exg'}${runHint}`;
+
+        const oldLegend = document.getElementById('dynamic-legend');
+        if (oldLegend) oldLegend.remove();
+
+        const mapEl = document.getElementById('map');
+        if (mapEl) {
+            const legendDiv = document.createElement('div');
+            legendDiv.id = 'dynamic-legend';
+            legendDiv.className = 'map-legend';
+            let legendHTML = '<div class="legend-title">推荐追肥量 (kg/ha)</div>';
+
+            const levelRates = Array.isArray(stats.level_rates) ? stats.level_rates : [];
+            if (!stats.skip_classification && levelRates.length > 0) {
+                const palettes = {
+                    1: ['#38A800'],
+                    2: ['#38A800', '#FF0000'],
+                    3: ['#38A800', '#FFFF00', '#FF0000'],
+                    4: ['#38A800', '#8BD100', '#FF8000', '#FF0000'],
+                    5: ['#38A800', '#8BD100', '#FFFF00', '#FF8000', '#FF0000']
+                };
+                const colors = palettes[levelRates.length] || palettes[5];
+
+                levelRates.forEach((rate, idx) => {
+                    const color = colors[Math.min(idx, colors.length - 1)];
+                    const rateNum = Number(rate);
+                    legendHTML += `
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: ${color};"></div>
+                            <span>等级 ${idx + 1}：<b>${Number.isFinite(rateNum) ? rateNum.toFixed(1) : '--'}</b></span>
+                        </div>
+                    `;
+                });
+            } else {
+                legendHTML += `
+                    <div style="display: flex; align-items: center; gap: 10px; margin-top: 5px;">
+                        <div style="width: 18px; height: 120px; background: linear-gradient(to top, #38A800, #8BD100, #FFFF00, #FF8000, #FF0000); border-radius: 4px; border: 1px solid #c0c4cc;"></div>
+                        <div style="display: flex; flex-direction: column; justify-content: space-between; height: 120px; font-weight: bold;">
+                            <span>${pMax} 高</span>
+                            <span>${pMin} 低</span>
+                        </div>
+                    </div>
+                `;
+            }
+            legendDiv.innerHTML = legendHTML;
+            mapEl.appendChild(legendDiv);
+        }
+
+        renderDownloadLinks(currentTaskId, taskDir, result);
+        setTimeout(() => scheduleMapLayoutRefresh(), 100);
+    }
+
+    // === RGB 特有功能：点查像元与双期对比 ===
+    async function onMapClickInspectPixel(e) {
+        if (!currentTaskResult || !currentTaskResult.output_dir) return;
+        const coordText = `${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
+        document.getElementById('cursorInfo').style.display = 'flex';
+        document.getElementById('cursorCoord').innerText = coordText;
+        document.getElementById('cursorVal').innerText = '查询中...';
+        try {
+            const payload = {
+                path: currentSourceFileName || '',
+                task_output_dir: currentTaskResult.output_dir,
+                lon: e.latlng.lng,
+                lat: e.latlng.lat,
+                ...collectBaseParams(),
+            };
+            const resp = await fetch(rgbApi(`/api/pixel-value`), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            const json = await resp.json();
+            if (!resp.ok || json.code !== 200) throw new Error(json.message || '点查失败');
+            const data = json.data || {};
+            const summary = data.summary || {};
+            document.getElementById('cursorVal').innerText = summary.suggested_fertilizer_amount != null ? `${Number(summary.suggested_fertilizer_amount).toFixed(2)} kg/ha` : '无有效值';
+            document.getElementById('pixelValuePanel').innerHTML = `
+                <span>坐标</span><strong>${coordText}</strong>
+                <span>AGB</span><strong>${summary.AGB != null ? Number(summary.AGB).toFixed(3) : '--'}</strong>
+                <span>NNI</span><strong>${summary.NNI != null ? Number(summary.NNI).toFixed(3) : '--'}</strong>
+                <span>建议施肥</span><strong>${summary.suggested_fertilizer_amount != null ? Number(summary.suggested_fertilizer_amount).toFixed(2) + ' kg/ha' : '--'}</strong>
+            `;
+        } catch (err) {
+            const msg = (err && err.message) ? String(err.message) : '查询失败';
+            document.getElementById('cursorVal').innerText = msg;
+        }
+    }
+
+    async function runGrowthCompare() {
+        const panel = document.getElementById('growthComparePanel');
+        if (!previousCompareFile) {
+            panel.innerHTML = '<span>状态</span><strong>请先在左侧上传上一期 RGB 影像</strong>';
+            return;
+        }
+        panel.innerHTML = '<span>状态</span><strong>双期分析执行中...</strong>';
+        try {
+            const payload = {
+                previous_path: previousCompareFile.name,
+                current_path: currentSourceFileName,
+                ...collectBaseParams(),
+            };
+            const resp = await fetch(rgbApi(`/api/growth-compare`), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            const json = await resp.json();
+            if (!resp.ok || json.code !== 200) throw new Error(json.message || '双期对比失败');
+            const data = json.data || {};
+            const delta = data.delta || {};
+            panel.innerHTML = `
+                <span>ΔNNI 平均</span><strong>${delta.nni_mean_change != null ? Number(delta.nni_mean_change).toFixed(4) : '--'}</strong>
+                <span>Δ氮量 平均</span><strong>${delta.recommended_n_change_mean != null ? Number(delta.recommended_n_change_mean).toFixed(2) + ' kg/ha' : '--'}</strong>
+            `;
+        } catch (err) {
+            panel.innerHTML = `<span>状态</span><strong>${String(err)}</strong>`;
+        }
+    }
+
+    // 绑定 resize 自动刷新地图
+    window.addEventListener('DOMContentLoaded', () => {
+        const rightPanel = document.querySelector('.right-panel');
+        if (window.ResizeObserver && rightPanel) {
+            new ResizeObserver(() => scheduleMapLayoutRefresh()).observe(rightPanel);
+        }
+        window.addEventListener('resize', scheduleMapLayoutRefresh);
+        initHistoryPanel();
+    });
+
+    // === 历史任务面板（参考 satellite 模块） ===
+    const historyView = document.getElementById('historyView');
+    const newTaskView = document.getElementById('newTaskView');
+    const detailView = document.getElementById('detailView');
+    const startNewTaskBtn = document.getElementById('startNewTaskBtn');
+    const backFromNewTaskBtn = document.getElementById('backFromNewTaskBtn');
+    const backFromDetailBtn = document.getElementById('backFromDetailBtn');
+    const historyRefreshBtn = document.getElementById('historyRefreshBtn');
+    const historyStatusEl = document.getElementById('historyStatus');
+    const historyTaskListEl = document.getElementById('historyTaskList');
+    const detailMetaEl = document.getElementById('detailMeta');
+    const detailParamsBodyEl = document.getElementById('detailParamsBody');
+    const detailErrorEl = document.getElementById('detailError');
+    const detailErrorBodyEl = document.getElementById('detailErrorBody');
+    const detailLoadStatusEl = document.getElementById('detailLoadStatus');
+
+    const RUN_ID_PATTERN = /^\d+$/;
+    const STATUS_LABELS = {
+        succeeded: '成功',
+        failed: '失败',
+        running: '运行中',
+        created: '已创建',
+        cancelled: '已取消',
+    };
+    const RUN_TYPE_LABELS = {
+        rgb_async_upload: 'RGB 单文件上传',
+        rgb_multifile: 'RGB 三波段合成',
+        rgb_thematic: '专题图',
+    };
+    const RETRYABLE_STATUSES = new Set(['succeeded', 'failed', 'cancelled']);
+    const DELETABLE_STATUSES = new Set(['succeeded', 'failed', 'cancelled', 'created']);
+    const RETRYABLE_RUN_TYPES = new Set(['rgb_async_upload', 'rgb_multifile']);
+
+    let activeLeftView = 'history';
+    let historyLoading = false;
+    let openingRunDetail = false;
+    let currentDetailRunId = '';
+
+    function unwrapApiData(payload) {
+        if (!payload || typeof payload !== 'object') return null;
+        return payload.data !== undefined ? payload.data : payload;
+    }
+
+    function extractApiErrorMessage(payload, fallback) {
+        if (!payload || typeof payload !== 'object') return fallback;
+        return payload.message || payload.msg || fallback;
+    }
+
+    function normalizeRunId(raw) {
+        if (raw == null) return '';
+        const text = String(raw).trim();
+        if (!text || !RUN_ID_PATTERN.test(text)) return '';
+        return text;
+    }
+
+    function formatStatusLabel(status) {
+        const key = String(status || '').trim().toLowerCase();
+        return STATUS_LABELS[key] || key || '-';
+    }
+
+    function formatRunTypeLabel(runType) {
+        const key = String(runType || '').trim();
+        return RUN_TYPE_LABELS[key] || key || '-';
+    }
+
+    function formatDateTimeText(value) {
+        if (!value) return '-';
+        const d = new Date(value);
+        if (Number.isNaN(d.getTime())) return String(value);
+        return d.toLocaleString('zh-CN', { hour12: false });
+    }
+
+    function showLeftView(viewName) {
+        const prev = activeLeftView;
+        activeLeftView = viewName;
+        historyView.style.display = viewName === 'history' ? 'flex' : 'none';
+        newTaskView.style.display = viewName === 'newTask' ? 'flex' : 'none';
+        detailView.style.display = viewName === 'detail' ? 'flex' : 'none';
+        if (prev === 'detail' && viewName !== 'detail') {
+            clearResultMapView();
+        }
+    }
+
+    function renderDetailParams(input) {
+        const snap = (input && typeof input === 'object') ? input : {};
+        const fert = (snap.fertilizer && typeof snap.fertilizer === 'object') ? snap.fertilizer : {};
+        const lines = [
+            `<div><b>影像</b>：${escapeHtml(String(snap.input_image_path || '-'))}</div>`,
+            `<div><b>肥料</b>：${escapeHtml(String(fert.type || '-'))} / N=${escapeHtml(String(fert.nitrogen_percent ?? '-'))}%</div>`,
+            `<div><b>Ns / DAT</b>：${escapeHtml(String(fert.Ns ?? snap.Ns ?? '-'))} / ${escapeHtml(String(fert.DAT ?? snap.DAT ?? '-'))}</div>`,
+            `<div><b>分级</b>：${escapeHtml(String(snap.levels ?? '-'))} 级</div>`,
+            `<div><b>指数</b>：${escapeHtml(String(snap.veg_index_mode || '-'))} / ${escapeHtml(String(snap.x_mode || '-'))}</div>`,
+        ];
+        detailParamsBodyEl.innerHTML = lines.join('');
+    }
+
+    function reconstructResultDataFromRunDetail(detail) {
+        const snap = (detail && detail.resultSnapshot && typeof detail.resultSnapshot === 'object')
+            ? detail.resultSnapshot
+            : {};
+        const taskDir = snap.task_dir || detail.taskDir || (detail.uiHint || {}).task_dir || '';
+        const stats = {
+            total_area_ha: snap.total_area_ha,
+            prescription_min: snap.prescription_min,
+            prescription_max: snap.prescription_max,
+            level_rates: snap.level_rates,
+            bounds: snap.bounds,
+            veg_index_mode: snap.veg_index_mode || (detail.inputSnapshot || {}).veg_index_mode,
+            skip_classification: snap.skip_classification,
+            legend_config: snap.legend_config,
+        };
+        const result = Object.assign({}, snap, {
+            runId: detail.runId,
+            task_dir: taskDir,
+            stats: stats,
+            output_dir: taskDir ? rgbApi(`/resources/output/${taskDir}`) : '',
+        });
+        if (detail.mapService && typeof detail.mapService === 'object') {
+            result.mapService = detail.mapService;
+            result.map_service = detail.mapService;
+        }
+        return result;
+    }
+
+    function renderHistoryTasks(pageData) {
+        const items = Array.isArray(pageData.items) ? pageData.items : [];
+        if (!items.length) {
+            historyTaskListEl.innerHTML = '';
+            historyStatusEl.textContent = '暂无历史任务，点击「新建分析任务」创建新任务。';
+            return;
+        }
+        historyStatusEl.textContent = `共 ${pageData.total ?? items.length} 条，当前第 ${pageData.page || 1} 页`;
+        historyTaskListEl.innerHTML = items.map((item) => {
+            const runId = normalizeRunId(item.runId);
+            const status = String(item.status || '').trim().toLowerCase();
+            const statusClass = STATUS_LABELS[status] ? status : 'created';
+            const runType = String(item.runType || '').trim();
+            const canRetry = RETRYABLE_STATUSES.has(status) && RETRYABLE_RUN_TYPES.has(runType);
+            const canDelete = DELETABLE_STATUSES.has(status);
+            const canRepublishWms = status === 'succeeded';
+            const retryBtn = canRetry
+                ? `<button type="button" class="secondary" data-action="retry" data-run-id="${escapeHtml(runId)}">重试</button>`
+                : '';
+            const republishWmsBtn = canRepublishWms
+                ? `<button type="button" class="secondary" data-action="republish-wms" data-run-id="${escapeHtml(runId)}">重新发布</button>`
+                : '';
+            const deleteBtn = canDelete
+                ? `<button type="button" class="danger" data-action="delete" data-run-id="${escapeHtml(runId)}">删除</button>`
+                : '';
+            return `
+                <div class="history-item" data-run-id="${escapeHtml(runId)}">
+                    <div class="history-item-head">
+                        <strong>${escapeHtml(formatRunTypeLabel(item.runType))}</strong>
+                        <span class="history-status ${escapeHtml(statusClass)}">${escapeHtml(formatStatusLabel(status))}</span>
+                    </div>
+                    <div class="history-meta">
+                        runId：<code>${escapeHtml(runId)}</code><br/>
+                        目录：${escapeHtml(String(item.taskDir || '-'))}<br/>
+                        创建：${escapeHtml(formatDateTimeText(item.createdTime))}
+                    </div>
+                    <div class="history-actions">
+                        <button type="button" data-action="detail" data-run-id="${escapeHtml(runId)}">详情</button>
+                        ${retryBtn}
+                        ${republishWmsBtn}
+                        ${deleteBtn}
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    async function loadHistoryTasks() {
+        if (historyLoading) return;
+        historyLoading = true;
+        historyStatusEl.textContent = '正在加载历史任务...';
+        historyTaskListEl.innerHTML = '';
+        try {
+            const resp = await fetch(rgbApi('/api/runs?page=1&pageSize=20'));
+            const payload = await resp.json();
+            if (!resp.ok) {
+                throw new Error(extractApiErrorMessage(payload, '历史任务加载失败'));
+            }
+            renderHistoryTasks(unwrapApiData(payload) || {});
+        } catch (err) {
+            historyStatusEl.textContent = `历史任务加载失败：${err.message || err}`;
+        } finally {
+            historyLoading = false;
+        }
+    }
+
+    async function republishHistoryRunWms(runId) {
+        if (!runId) return;
+        historyStatusEl.textContent = `正在重新发布 WMS ${runId}...`;
+        try {
+            const resp = await fetch(rgbApi(`/api/runs/${encodeURIComponent(runId)}/republish-wms`), { method: 'POST' });
+            const payloadRaw = await resp.json();
+            if (!resp.ok) {
+                throw new Error(extractApiErrorMessage(payloadRaw, 'WMS 重新发布失败'));
+            }
+            const data = unwrapApiData(payloadRaw) || {};
+            const layer = data.wmsGetmapLayers || data.layerName || '';
+            appendLog(`WMS 重新发布成功 runId=${runId}${layer ? ` layer=${layer}` : ''}`);
+            historyStatusEl.textContent = layer ? `WMS 已重新发布：${layer}` : 'WMS 重新发布成功';
+            if (activeLeftView === 'detail' && normalizeRunId(runId) === currentDetailRunId) {
+                await openRunDetail(runId);
+            }
+        } catch (err) {
+            historyStatusEl.textContent = `WMS 重新发布失败：${err.message || err}`;
+            appendLog(`WMS 重新发布失败 runId=${runId}: ${err.message || err}`, true);
+        }
+    }
+
+    async function retryHistoryRun(runId) {
+        if (!runId) return;
+        historyStatusEl.textContent = `正在重试任务 ${runId}...`;
+        try {
+            const resp = await fetch(rgbApi(`/api/runs/${encodeURIComponent(runId)}/retry`), { method: 'POST' });
+            const payloadRaw = await resp.json();
+            if (!resp.ok) {
+                throw new Error(extractApiErrorMessage(payloadRaw, '重试失败'));
+            }
+            const accept = unwrapApiData(payloadRaw) || payloadRaw;
+            const taskId = accept.taskId || accept.task_id || payloadRaw.task_id;
+            if (!taskId) throw new Error('服务端未返回 taskId');
+            appendLog(`重试任务已受理 runId=${runId} taskId=${taskId}`);
+            showLeftView('newTask');
+            resetUI();
+            document.getElementById('btnUpload').disabled = true;
+            setPageStatus('重试任务运行中...');
+            appendLog(`[System] 重试任务 ${runId} 已启动，taskId=${taskId}`);
+            startPolling(taskId);
+            historyStatusEl.textContent = '重试任务已启动，请查看右侧进度。';
+            loadHistoryTasks();
+        } catch (err) {
+            historyStatusEl.textContent = `重试失败：${err.message || err}`;
+            appendLog(`重试失败 runId=${runId}: ${err.message || err}`, true);
+        }
+    }
+
+    async function deleteHistoryRun(runId) {
+        if (!runId) return;
+        const confirmed = window.confirm(
+            `确定删除任务 ${runId}？\n\n将删除数据库记录、磁盘产物，并尝试移除 GeoServer WMS 图层。`
+        );
+        if (!confirmed) return;
+        historyStatusEl.textContent = `正在删除任务 ${runId}...`;
+        try {
+            const resp = await fetch(rgbApi(`/api/runs/${encodeURIComponent(runId)}`), { method: 'DELETE' });
+            const payloadRaw = await resp.json();
+            if (!resp.ok) {
+                throw new Error(extractApiErrorMessage(payloadRaw, '删除失败'));
+            }
+            appendLog(`任务已删除 runId=${runId}`);
+            historyStatusEl.textContent = '任务已删除';
+            if (currentDetailRunId === normalizeRunId(runId)) {
+                currentDetailRunId = '';
+                showLeftView('history');
+            }
+            loadHistoryTasks();
+        } catch (err) {
+            historyStatusEl.textContent = `删除失败：${err.message || err}`;
+            appendLog(`删除失败 runId=${runId}: ${err.message || err}`, true);
+        }
+    }
+
+    async function openRunDetail(runId) {
+        const normalized = normalizeRunId(runId);
+        if (!normalized || openingRunDetail) return;
+        openingRunDetail = true;
+        currentDetailRunId = normalized;
+        detailLoadStatusEl.textContent = '正在加载任务详情...';
+        detailErrorEl.style.display = 'none';
+        detailErrorBodyEl.innerHTML = '';
+        showLeftView('detail');
+
+        try {
+            const resp = await fetch(rgbApi(`/api/runs/${encodeURIComponent(normalized)}`));
+            const payload = await resp.json();
+            if (!resp.ok) {
+                throw new Error(extractApiErrorMessage(payload, '任务详情加载失败'));
+            }
+            const detail = unwrapApiData(payload) || {};
+            const status = String(detail.status || '').trim().toLowerCase();
+
+            detailMetaEl.innerHTML = [
+                `<div class="detail-kv">`,
+                `<div><b>runId</b>：<code>${escapeHtml(normalized)}</code></div>`,
+                `<div><b>类型</b>：${escapeHtml(formatRunTypeLabel(detail.runType))}</div>`,
+                `<div><b>状态</b>：${escapeHtml(formatStatusLabel(status))}</div>`,
+                `<div><b>任务目录</b>：${escapeHtml(String(detail.taskDir || '-'))}</div>`,
+                `<div><b>创建时间</b>：${escapeHtml(formatDateTimeText(detail.createdTime))}</div>`,
+                `<div><b>完成时间</b>：${escapeHtml(formatDateTimeText(detail.completedTime))}</div>`,
+                `</div>`,
+            ].join('');
+
+            renderDetailParams(detail.inputSnapshot || {});
+
+            if (status === 'failed') {
+                const err = (detail.errorSummary && typeof detail.errorSummary === 'object') ? detail.errorSummary : {};
+                detailErrorEl.style.display = 'block';
+                detailErrorBodyEl.innerHTML = [
+                    `<div><b>错误码</b>：${escapeHtml(String(err.code || '-'))}</div>`,
+                    `<div><b>说明</b>：${escapeHtml(String(err.message || '任务失败'))}</div>`,
+                ].join('');
+                detailLoadStatusEl.textContent = '任务失败，无法加载处方结果。';
+                return;
+            }
+
+            if (status !== 'succeeded') {
+                detailLoadStatusEl.textContent = '任务尚未完成，暂无可回放的分析结果。';
+                return;
+            }
+
+            const resultData = reconstructResultDataFromRunDetail(detail);
+            detailLoadStatusEl.textContent = '正在加载地图处方图层...';
+            currentTaskId = detail.progressExternalTaskId || '';
+            try {
+                await showResult(resultData, { runId: normalized, mapService: detail.mapService });
+                detailLoadStatusEl.textContent = '分析结果已加载，可在右侧地图查看。';
+            } catch (mapErr) {
+                detailLoadStatusEl.textContent = mapErr.message || String(mapErr);
+            }
+            appendLog(`已打开历史任务详情: ${normalized}`);
+        } catch (err) {
+            detailLoadStatusEl.textContent = `详情加载失败：${err.message || err}`;
+            appendLog(`历史任务详情失败: ${err.message || err}`, true);
+        } finally {
+            openingRunDetail = false;
+        }
+    }
+
+    function initHistoryPanel() {
+        showLeftView('history');
+        loadHistoryTasks();
+
+        startNewTaskBtn.addEventListener('click', () => showLeftView('newTask'));
+        backFromNewTaskBtn.addEventListener('click', () => showLeftView('history'));
+        backFromDetailBtn.addEventListener('click', () => {
+            currentDetailRunId = '';
+            showLeftView('history');
+        });
+        historyRefreshBtn.addEventListener('click', () => loadHistoryTasks());
+
+        historyTaskListEl.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-action]');
+            if (!btn) return;
+            const action = btn.getAttribute('data-action');
+            const runId = normalizeRunId(btn.getAttribute('data-run-id'));
+            if (!runId) return;
+            if (action === 'detail') openRunDetail(runId);
+            else if (action === 'retry') retryHistoryRun(runId);
+            else if (action === 'republish-wms') republishHistoryRunWms(runId);
+            else if (action === 'delete') deleteHistoryRun(runId);
+        });
+    }
+
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+name: Backend tests
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/backend-tests.yml'
+      - 'server/**'
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: server/pom.xml
+      - name: Full backend suite
+        working-directory: server
+        run: mvn --batch-mode test

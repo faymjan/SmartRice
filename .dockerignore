@@ -1,0 +1,9 @@
+**/target
+**/.idea
+**/*.iml
+*.log
+.runtime
+**/node_modules
+**/dist
+**/dist-*
+web/.vite

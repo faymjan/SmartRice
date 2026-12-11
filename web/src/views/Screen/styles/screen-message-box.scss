@@ -1,0 +1,124 @@
+/* 大屏地图页 ElMessageBox — 与侧栏面板 rgba(10,28,42) 风格一致，全局生效（teleport 至 body） */
+
+.el-overlay.is-message-box {
+  background-color: rgba(4, 14, 22, 0.58);
+  backdrop-filter: blur(2px);
+}
+
+.screen-message-box.el-message-box {
+  width: min(420px, calc(100vw - 32px));
+  padding: 16px 18px 14px;
+  border: 1px solid rgba(96, 173, 214, 0.68);
+  border-radius: 8px;
+  background: rgba(10, 28, 42, 0.94);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.45),
+    0 0 16px rgba(104, 183, 224, 0.12),
+    inset 0 1px 0 rgba(124, 197, 235, 0.08);
+  backdrop-filter: blur(10px);
+
+  .el-message-box__header {
+    padding-bottom: 10px;
+  }
+
+  .el-message-box__title {
+    color: #d8f0ff;
+    font-size: 15px;
+    font-weight: 600;
+    text-shadow: 0 0 8px rgba(124, 197, 235, 0.35);
+  }
+
+  .el-message-box__headerbtn {
+    top: 14px;
+    right: 14px;
+    width: 28px;
+    height: 28px;
+
+    .el-message-box__close {
+      color: #9fc3dc;
+      font-size: 16px;
+
+      &:hover {
+        color: #eaf7ff;
+      }
+    }
+  }
+
+  .el-message-box__content {
+    padding: 4px 0 16px;
+  }
+
+  .el-message-box__container {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .el-message-box__status {
+    top: 1px;
+    font-size: 20px !important;
+  }
+
+  .el-message-box__status.el-message-box-icon--warning {
+    color: #e6c06a;
+  }
+
+  .el-message-box__status.el-message-box-icon--info {
+    color: #7cc5eb;
+  }
+
+  .el-message-box__message,
+  .el-message-box__message p {
+    color: #c5dde8;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+
+  .el-message-box__btns {
+    padding-top: 4px;
+
+    .el-button + .el-button {
+      margin-left: 10px;
+    }
+  }
+}
+
+.screen-message-box-btn.el-button {
+  min-width: 72px;
+  height: 32px;
+  padding: 0 16px;
+  font-size: 13px;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+}
+
+.screen-message-box-btn--default.el-button {
+  border: 1px solid rgba(38, 85, 111, 0.5);
+  background: rgba(20, 46, 63, 0.6);
+  color: #9fc3dc;
+
+  &:hover,
+  &:focus {
+    color: #eaf7ff;
+    border-color: rgba(124, 197, 235, 0.92);
+    background: rgba(35, 74, 98, 0.8);
+    box-shadow:
+      inset 0 0 12px rgba(104, 183, 224, 0.28),
+      0 0 10px rgba(104, 183, 224, 0.2);
+  }
+}
+
+.screen-message-box-btn--primary.el-button {
+  border: 1px solid rgba(124, 197, 235, 0.92);
+  background: rgba(35, 74, 98, 0.8);
+  color: #eaf7ff;
+  box-shadow:
+    inset 0 0 12px rgba(104, 183, 224, 0.28),
+    0 0 10px rgba(104, 183, 224, 0.2);
+
+  &:hover,
+  &:focus {
+    color: #fff;
+    border-color: rgba(144, 210, 245, 0.95);
+    background: rgba(42, 88, 115, 0.88);
+  }
+}

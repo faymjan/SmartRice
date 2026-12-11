@@ -1,0 +1,46 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.env
+*.log
+.idea/
+
+# 算法运行产物（运行时自动创建）
+algorithms/**/resources/output/**
+algorithms/**/resources/outputs/**
+algorithms/**/resources/tmp/**
+algorithms/**/resources/input/task_*/
+algorithms/**/resources/input/aoi_stage/**
+algorithms/**/resources/preview/**
+algorithms/cultivation_algorithm/output/**
+
+# 调试临时文件
+algorithms/**/tools/debug/scratch/**
+algorithms/**/tools/debug/tmp_*.txt
+
+# 遗留空目录（不再使用）
+algorithms/satellite_fertilizer/data/
+
+# src 布局运行产物
+src/**/resources/tmp/**
+src/**/resources/outputs/**
+src/**/resources/output/**
+src/**/resources/**/input/task_*/
+src/**/resources/**/input/aoi_stage/**
+src/**/resources/**/preview/**
+src/**/resources/cultivation_algorithm/output/**
+src/**/target/**
+server/logs/**
+
+# 根目录误放运行产物 / 调试残留
+/output/
+/resources/
+/.tif
+/temp
+/cursor_*.md
+
+# 非本项目：用户要求删除的嵌套独立仓库（禁止 Agent 私自恢复/克隆）
+src/cesium-sdk/

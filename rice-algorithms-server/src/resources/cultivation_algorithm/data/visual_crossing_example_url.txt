@@ -1,0 +1,8 @@
+# Visual Crossing Timeline API example (metric daily)
+# Replace {LOCATION} and {YOUR_API_KEY}
+
+https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/{LOCATION}/{DATE1}/{DATE2}?unitGroup=metric&include=days&contentType=json&key={YOUR_API_KEY}
+
+# Example:
+# https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/Shanghai,China/2025-05-15/2025-07-15?unitGroup=metric&include=days&contentType=json&key=xxxx
+

@@ -1,0 +1,63 @@
+# rice-algorithms-server — Docker Compose 部署配置
+# 主机名使用 compose 服务名（postgis / redis / minio / geoserver）
+# 密码与密钥由 docker-compose.yml 环境变量覆盖（优先级高于本文件）
+
+server:
+  address: 0.0.0.0
+  port: 18088
+
+spring:
+  application:
+    name: rice-algorithms-server
+    env: production
+    max-upload-bytes: 2147483648
+    fast-mode: false
+    pregenerate-all-artifacts: true
+    rate-limit:
+      enabled: false
+  cache:
+    type: redis
+    progress-ttl-seconds: 86400
+  datasource:
+    url: ""
+    username: smart_rice_app
+    password: ""
+    driver: asyncpg
+    host: postgis
+    port: 5432
+    database: smart-rice-cultivation-management-cloud-service-platform
+  data:
+    redis:
+      host: redis
+      port: 6379
+      password: ""
+      database: 11
+      timeout: 10s
+      url: ""
+  geoserver:
+    enabled: true
+    base-url: http://geoserver:8080/geoserver
+    user: admin
+    password: ""
+    workspace: rice_algorithm_server
+    wms-version: "1.3.0"
+    timeout-sec: 30
+    auto-publish: true
+  rust-fs:
+    client:
+      endpoint: http://minio:9000
+      access-key: ""
+      secret-key: ""
+      bucket-name: smart-rice-images
+      region: us-east-1
+  logging:
+    level:
+      root: INFO
+
+cultivation:
+  weather-provider: visualcrossing
+  allow-local-task-store: false
+  visual-crossing-api-key: ""
+
+satellite:
+  amap-web-service-key: ""

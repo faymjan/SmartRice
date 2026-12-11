@@ -1,0 +1,13 @@
+.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.git
+.cursor
+*.md
+!docs/DEPLOY.md
+src/resources/**/outputs/**
+src/resources/**/output/**
+src/resources/**/tmp/**
+src/resources/**/input/task_*/
+src/test/

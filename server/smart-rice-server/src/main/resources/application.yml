@@ -1,0 +1,284 @@
+server:
+  port: 12653
+  tomcat:
+    # 与 multipart 上限一致，避免大影像上传被 Tomcat 提前拒绝
+    max-swallow-size: 2GB
+
+smart-rice:
+  service-area:
+    # Resolves code -> authoritative Polygon/MultiPolygon stored in PostGIS.
+    # No Shanghai coordinates are embedded in application code or defaults.
+    code: ${SMART_SERVICE_AREA_CODE:SHANGHAI}
+  cultivation:
+    soil:
+      idw:
+        # Local audit: field-centroid nearest sample p90=194.4m, maximum=606m.
+        # Kept owner-tunable and fail-closed; production owner must approve.
+        min-samples: ${SMART_SOIL_IDW_MIN_SAMPLES:3}
+        max-neighbors: ${SMART_SOIL_IDW_MAX_NEIGHBORS:8}
+        max-distance-m: ${SMART_SOIL_IDW_MAX_DISTANCE_M:750}
+        power: ${SMART_SOIL_IDW_POWER:2}
+  deployment:
+    # Optional Farm business-management context. Never a global spatial tool gate.
+    farm-code: ${SMART_DEPLOYMENT_FARM_CODE:GUANGMING_CHONGMING}
+    # LOCAL/TEST escape hatch for exact synthetic fixtures. Production default
+    # is false, so a test_only Farm can never become the deployment scope.
+    allow-test-farm: ${SMART_DEPLOYMENT_ALLOW_TEST_FARM:false}
+spring:
+  application:
+    name: XGD-SIMULATION-SERVER
+  servlet:
+    multipart:
+      # RGB / UAV 正射 TIFF 可达数百 MB～数 GB（原 100MB/120MB 不足）
+      max-file-size: 2GB
+      max-request-size: 2GB
+  # 1. 服务器时区配置
+  jackson:
+    time-zone: Asia/Shanghai
+    date-format: yyyy-MM-dd HH:mm:ss
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:5432/smart-rice-cultivation-management-cloud-service-platform
+    username: ${SMART_RICE_DB_USER:smart_rice_app}
+    password: ${SMART_RICE_DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      # Bounded acquisition prevents request threads waiting forever when the
+      # database is slow or the pool is exhausted.
+      maximum-pool-size: ${SMART_RICE_DB_POOL_MAX_SIZE:32}
+      minimum-idle: ${SMART_RICE_DB_POOL_MIN_IDLE:4}
+      connection-timeout: ${SMART_RICE_DB_POOL_CONNECTION_TIMEOUT_MS:10000}
+      validation-timeout: ${SMART_RICE_DB_POOL_VALIDATION_TIMEOUT_MS:5000}
+      idle-timeout: ${SMART_RICE_DB_POOL_IDLE_TIMEOUT_MS:600000}
+      max-lifetime: ${SMART_RICE_DB_POOL_MAX_LIFETIME_MS:1800000}
+  data:
+    # redis配置
+    redis:
+      # Redis数据库索引（默认为0）
+      database: 11
+      # Redis服务器地址
+      host: 127.0.0.1
+      # Redis服务器连接端口
+      port: 6379
+      # Redis服务器连接密码（默认为空）
+      password:
+      # 连接超时时间
+      timeout: 10s
+      lettuce:
+        pool:
+          # 连接池最大连接数
+          max-active: 64
+          # 连接池耗尽必须有界失败，禁止永久阻塞请求线程。
+          max-wait: 2s
+          # 连接池中的最大空闲连接
+          max-idle: 16
+          # 连接池中的最小空闲连接
+          min-idle: 2
+
+#指定Mybatis的Mapper文件
+mybatis-plus:
+  mapper-locations: classpath*:mappers/**/*.xml
+  #指定Mybatis的实体目录
+  type-aliases-package: com.smartrice.gis.models.domain
+  # 全局配置
+  configuration:
+    # MyBatis 配置
+    map-underscore-to-camel-case: true
+    # 不使用 StdOutImpl，避免定时扫描刷屏；SQL 走 slf4j（见 logging.level）
+  global-config:
+    # 全局配置
+    db-config:
+      # 数据库配置
+      id-type: auto
+      # 模式配置（与 PostgreSQL public.sql 一致；若仍连达梦可改为对应模式名）
+      schema: public
+
+# 日志配置
+# Spring Boot 日志核心配置
+logging:
+  # 全局日志级别（可针对特定包单独配置）
+  level:
+    root: INFO  # 根日志级别
+    com.smartrice.gis: DEBUG  # 业务包日志级别
+    com.smartrice.gis.mapper: WARN  # Mapper SQL 默认安静；排错时可升 DEBUG
+    org.springframework.web: WARN  # Spring Web 相关日志级别
+    com.zaxxer.hikari: WARN  # 数据库连接池日志级别
+  # 日志文件配置
+  # name 与 file-name-pattern 必须同源（都基于 LOGGING_FILE_NAME），
+  # 否则生产环境用绝对路径(/srv/smart-rice/logs)而滚动目标用相对路径(./logs)，
+  # 会导致跨文件系统 rename 失败，且滚动历史日志落在容器内、重建即丢失。
+  file:
+    name: ${LOGGING_FILE_NAME:./logs/app.log}  # 日志文件存放路径和主文件名
+
+  # Logback 日志轮转/分割配置
+  logback:
+    rollingpolicy:
+      # 按时间分割规则（按天分割，同一天内按序号分割，格式为 app.log.yyyy-MM-dd.0.log）
+      file-name-pattern: ${LOGGING_FILE_NAME:./logs/app.log}.%d{yyyy-MM-dd}.%i.log
+      # 日志文件最大保存天数（超过自动删除）
+      max-history: 30
+      # 所有日志文件总大小限制（可选配置）
+      total-size-cap: 10GB
+      # 是否在启动时就创建日志文件（默认 false，启动后有日志才创建）
+      clean-history-on-start: false
+  # 日志输出格式（控制台 + 文件统一格式，可自定义）
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50} - %msg%n"
+
+############## Sa-Token 配置 (文档: https://sa-token.cc) ##############
+sa-token:
+  # token 名称（同时也是 cookie 名称）
+  token-name: satoken
+  # token 有效期（单位：秒） 默认30天，-1 代表永久有效
+  timeout: ${SMART_RICE_SESSION_TIMEOUT_SECONDS:2592000}
+  # token 最低活跃频率（单位：秒），如果 token 超过此时间没有访问系统就会被冻结，默认-1 代表不限制，永不冻结
+  active-timeout: ${SMART_RICE_SESSION_ACTIVE_TIMEOUT_SECONDS}
+  # 是否允许同一账号多地同时登录 （为 true 时允许一起登录, 为 false 时新登录挤掉旧登录）
+  is-concurrent: true
+  # 在多人登录同一账号时，是否共用一个 token （为 true 时所有登录共用一个 token, 为 false 时每次登录新建一个 token）
+  is-share: false
+  # token 风格（默认可取值：uuid、simple-uuid、random-32、random-64、random-128、tik）
+  token-style: uuid
+  # 是否输出操作日志
+  # Sa-Token operation logs include raw token values on login/logout. Keep them
+  # disabled; application boundary logs provide sanitized request diagnostics.
+  is-log: false
+
+# snowflake
+snowflake:
+  workerId: 1
+  dataCenterId: 1
+
+# security
+security:
+  rsa:
+    # RSA 公钥和私钥必须由环境分别注入；缺失、格式错误或不匹配时启动失败。
+    public-key: ${SMART_RICE_RSA_PUBLIC_KEY:}
+    private-key: ${SMART_RICE_RSA_PRIVATE_KEY:}
+# rust-fs / minio兼容
+rust-fs:
+  enable: true
+  client:
+    async: false
+    endpoint: ${SMART_RICE_OBJECT_STORAGE_ENDPOINT:http://127.0.0.1:19000}  #http://127.0.0.1:9000
+    access-key: ${SMART_RICE_MINIO_ACCESS_KEY:}
+    secret-key: ${SMART_RICE_MINIO_SECRET_KEY:}
+    bucket-name: ${SMART_RICE_OBJECT_STORAGE_BUCKET:smart-rice-images} #srcmcsp-bucket #gis-bucket
+    connect-timeout-ms: ${OBJECT_STORAGE_CONNECT_TIMEOUT_MS:5000}
+    acquisition-timeout-ms: ${OBJECT_STORAGE_ACQUISITION_TIMEOUT_MS:10000}
+    socket-timeout-ms: ${OBJECT_STORAGE_SOCKET_TIMEOUT_MS:300000}
+    api-call-attempt-timeout-ms: ${OBJECT_STORAGE_API_CALL_ATTEMPT_TIMEOUT_MS:600000}
+    api-call-timeout-ms: ${OBJECT_STORAGE_API_CALL_TIMEOUT_MS:1800000}
+
+# hutool配置
+hutool:
+  snowflake:
+    workerId: 1
+    dataCenterId: 1
+
+# 第三方服务统一配置
+geo-service:
+  connect-timeout-ms: ${GEO_SERVICE_CONNECT_TIMEOUT_MS:5000}
+  read-timeout-ms: ${GEO_SERVICE_READ_TIMEOUT_MS:15000}
+  # 天地图地理编码接口API配置
+  tdt:
+    # 接口key
+    key: ${SMART_RICE_TDT_SERVER_KEY:}
+    # 地名搜索
+    poi-search:
+      url: "http://api.tianditu.gov.cn/v2/search" # 请求基础路径
+      query-type: 7 #地名搜索: 1:普通搜索（含地铁公交） 7：地名搜索
+      start: 0 #返回结果起始位（用于分页和缓存）默认0, 0-300，表示返回结果的起始位置。
+      count: 300 #返回的结果数量（用于分页和缓存）, 1-300，返回结果的条数。
+      show: 2 #取值为1，则返回基本poi信息； 取值为2，则返回详细poi信息
+    # 地理编码
+    geocoding:
+      url: "http://api.tianditu.gov.cn/geocoder" # 请求基础地址
+    # 逆地理编码
+    reverse-geocoding:
+      url: "http://api.tianditu.gov.cn/geocoder" # 逆地理编码请求基础地址
+    # 驾车规划
+    driving-route:
+      url: "http://api.tianditu.gov.cn/dcrive"
+    # 行政区划
+    district:
+      url: "http://api.tianditu.gov.cn/v2/administrative"
+  # openweather
+  openweather:
+    #  OpenWeather key:需要配置key,class.data.rice.vin
+    key: ${SMART_RICE_OPENWEATHER_KEY:}
+    weather:
+      # https://api.openweathermap.org/data/2.5/weather?q=%E5%B4%87%E6%98%8E%E5%8C%BA&appid=<OPENWEATHER_API_KEY>&units=metric&lang=zh_cn
+      url: "https://api.openweathermap.org/data/2.5/weather"
+      units: "metric"
+      lang: "zh_cn"
+      q: "崇明区"
+
+
+# 关于二维码信息的一些配置
+# 生产环境须将 base-url 改为公网可访问的前端域名（手机扫码无法打开 localhost）
+web:
+  front:
+    base-url: http://127.0.0.1:5173
+    soil-detail-path: /m/field/detail
+
+# rice-algorithms-server 统一入口（唯一 host:port + 子模块前缀）
+# 派生基址：{base-url}/cultivation|/satellite|/rgb|/uav
+# 栽培正式契约：/cultivation/health、/cultivation/analyze、/cultivation/progress/{task_id} …
+# RGB 正式契约：/rgb/health、/rgb/analyze、/rgb/progress/{task_id}、/rgb/download/{rel}、/rgb/runs/{runId}/map-services、DELETE /rgb/runs/{runId}
+rice-algorithms:
+  base-url: http://127.0.0.1:18088
+  # 可选共用：子段 api-key / connect-timeout-ms 为空或未覆盖时回落
+  # api-key: ${RICE_ALGORITHMS_API_KEY:}
+  connect-timeout-ms: 5000
+  # 各算法模块共用任务工作根（RGB/卫星/UAV 上传、正式产物、临时文件）。
+  # 建议绝对路径；目录不存在时由使用方自动创建。约定：{upload-temp-dir}/{taskId}/...
+  upload-temp-dir: G:/data/algorithm-output
+
+  cultivation:
+    # C4 real child max=3.491s; HTTP calls remain short while the persisted
+    # 115-field parent task receives a separate bounded end-to-end deadline.
+    read-timeout-ms: 30000
+    api-key: ${CULTIVATION_API_KEY:}
+    poll-interval-ms: 2000
+    # Supports the accepted 115-field/C4 capacity gate while remaining bounded.
+    poll-max-wait-ms: ${CULTIVATION_TASK_TIMEOUT_MS:900000}
+    batch-scan-interval-ms: 2000
+    batch-scan-limit: 20
+    # Bounded persisted queue; measured locally against C1/C2/C4 before release.
+    child-max-concurrency: ${CULTIVATION_CHILD_MAX_CONCURRENCY:4}
+    # One deterministic replacement is allowed after accepted work is proven
+    # lost by a canonical instance change or a definitive task 404.
+    child-recovery-max-attempts: ${CULTIVATION_CHILD_RECOVERY_MAX_ATTEMPTS:2}
+    child-recovery-deadline-ms: ${CULTIVATION_CHILD_RECOVERY_DEADLINE_MS:120000}
+    default-options:
+      allow-non-weather-defaults: true
+
+  prescription:
+    read-timeout-ms: 300000
+    satellite-sync-timeout-ms: 180000
+    api-key: ${PRESCRIPTION_API_KEY:}
+    # upload-temp-dir 已提升到 rice-algorithms 根；此处勿再单独配置（兼容旧键仍可读，根优先）
+    upload-max-bytes: 2147483648
+    chunk-part-size: 16777216
+    chunk-session-ttl-hours: 24
+    poll-interval-ms: 2000
+    poll-max-wait-ms: 600000
+    running-timeout-ms: 0
+    cog-running-timeout-ms: ${RGB_COG_LEDGER_TIMEOUT_MS:1800000}
+    cog-status-timeout-ms: ${RGB_COG_STATUS_TIMEOUT_MS:5000}
+    cog-recovery-max-attempts: ${RGB_COG_RECOVERY_MAX_ATTEMPTS:1}
+    timeout-scan-enabled: true
+    timeout-scan-interval-ms: 60000
+    # 归档执行器（异步上传 MinIO）
+    archive-core-pool-size: 2
+    archive-max-pool-size: 4
+    archive-queue-capacity: 200
+    archive-auto-retry-max: 3
+    archive-retry-backoff-ms: 5000
+    # 输入影像预览（详情页 COG + 元数据，供前端 Cesium/geotiff.js）
+    input-preview-enabled: true
+    # COG 转换状态轮询间隔（毫秒）
+    cog-sync-interval-ms: 5000
+    # 删除后异步清理扫描间隔（毫秒）
+    cleanup-scan-interval-ms: 3000

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smart-rice.invalid/schema/PRODUCTION_DATASET_MANIFEST_V1.json",
+  "title": "Smart Rice production dataset manifest",
+  "type": "object",
+  "required": ["manifest_version", "release_version", "production_layout", "asset_delivery", "datasets"],
+  "properties": {
+    "manifest_version": { "const": "PRODUCTION_DATASET_MANIFEST_V1" },
+    "release_version": { "type": "string", "minLength": 1 },
+    "production_layout": { "type": "object", "required": ["data_root", "geotiff_host_root", "authoritative_jpg_root", "display_preview_root", "minio_bucket"] },
+    "asset_delivery": {
+      "type": "object",
+      "required": ["contract", "base_path", "authorization", "data_plane", "cache_control", "content_addressed", "backend_binary_proxy"],
+      "properties": {
+        "contract": { "const": "PADDY_ASSET_DELIVERY_V1" },
+        "base_path": { "const": "/paddy-assets" },
+        "authorization": { "const": "BEARER_FORWARD_AUTH" },
+        "data_plane": { "const": "CADDY_READ_ONLY_RELEASE_ASSETS" },
+        "cache_control": { "const": "private, max-age=31536000, immutable" },
+        "content_addressed": { "const": true },
+        "backend_binary_proxy": { "const": false }
+      },
+      "additionalProperties": false
+    },
+    "datasets": { "type": "array", "minItems": 16, "items": { "$ref": "#/$defs/asset" } }
+  },
+  "$defs": {
+    "asset": {
+      "type": "object",
+      "required": ["asset_id", "year", "semantic_key", "asset_type", "sha256", "size_bytes", "storage_backend", "storage_key", "version", "provenance"],
+      "properties": {
+        "asset_id": { "type": "string" },
+        "year": { "type": "integer", "enum": [2024, 2025, 2026] },
+        "semantic_key": { "type": "string", "minLength": 1 },
+        "asset_type": { "enum": ["geotiff", "authoritative-jpg", "display-preview"] },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "size_bytes": { "type": "integer", "minimum": 0 },
+        "storage_backend": { "enum": ["filesystem", "minio"] },
+        "storage_key": { "type": "string", "minLength": 1 },
+        "crop_rect": { "type": ["array", "null"], "items": { "type": "integer", "minimum": 0 }, "minItems": 4, "maxItems": 4 },
+        "source_sha256": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
+        "derived_sha256": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" }
+      },
+      "allOf": [{
+        "if": { "properties": { "asset_type": { "const": "display-preview" } } },
+        "then": { "required": ["source_asset_id", "source_sha256", "crop_rect", "derived_sha256", "display_width", "display_height", "format"] }
+      }]
+    }
+  }
+}

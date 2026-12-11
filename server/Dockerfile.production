@@ -1,0 +1,31 @@
+ARG MAVEN_IMAGE=scratch
+ARG JRE_IMAGE=scratch
+ARG SMART_RICE_SOURCE_COMMIT
+FROM ${MAVEN_IMAGE} AS build
+WORKDIR /project
+COPY server/pom.xml server/pom.xml
+COPY server/smart-rice-common server/smart-rice-common
+COPY server/smart-rice-system server/smart-rice-system
+COPY server/smart-rice-business server/smart-rice-business
+COPY server/smart-rice-server server/smart-rice-server
+COPY deploy deploy
+WORKDIR /project/server
+RUN mvn -B -ntp -DskipTests package
+
+FROM ${JRE_IMAGE}
+ARG SMART_RICE_SOURCE_COMMIT
+LABEL org.opencontainers.image.revision=${SMART_RICE_SOURCE_COMMIT}
+RUN addgroup --system --gid 10001 smart-rice \
+ && adduser --system --uid 10001 --ingroup smart-rice --home /opt/smart-rice smart-rice
+# GDAL CLI (gdalinfo/gdalwarp) is invoked by RasterScopeServiceImpl for raster
+# scope inspection and service-area clipping. Without it the inspection step
+# fails with IOException ("Cannot run program gdalinfo") and prescription
+# uploads stall in draft status.
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends gdal-bin \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /opt/smart-rice
+COPY --from=build /project/server/smart-rice-server/target/smart-rice-server-0.0.1-SNAPSHOT.jar app.jar
+USER 10001:10001
+EXPOSE 12653
+ENTRYPOINT ["java", "-jar", "/opt/smart-rice/app.jar"]

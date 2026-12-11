@@ -1,0 +1,7 @@
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.sld text eol=lf
+Caddyfile* text eol=lf
+deploy/logrotate.smart-rice text eol=lf

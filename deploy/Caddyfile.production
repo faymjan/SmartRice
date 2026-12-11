@@ -1,0 +1,77 @@
+{
+  email {$TLS_EMAIL}
+  admin off
+}
+
+{$PRODUCTION_DOMAIN} {
+  encode zstd gzip
+  log {
+    output stdout
+    format filter {
+      wrap json
+      fields {
+        # satoken and signed URL query parameters must not enter access logs.
+        request>headers delete
+        request>uri delete
+        resp_headers delete
+      }
+    }
+  }
+
+  header {
+    Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    X-Content-Type-Options nosniff
+    Referrer-Policy strict-origin-when-cross-origin
+    Permissions-Policy "geolocation=(self), camera=(), microphone=()"
+    X-Frame-Options SAMEORIGIN
+    -Server
+  }
+
+  @api path /api/*
+  handle @api {
+    uri strip_prefix /api
+    reverse_proxy spring:12653 {
+      flush_interval -1
+    }
+  }
+
+  # Paddy image URLs are stable and content-addressed. The bucket remains
+  # private; Caddy authenticates each cache miss and serves only the curated,
+  # read-only release directories mounted into this container.
+  handle_path /paddy-assets/{$MINIO_BUCKET}/paddy-condition/preview/* {
+    forward_auth spring:12653 {
+      uri /auth/me
+    }
+    root * /srv/smart-rice/data/paddy-condition/display-preview
+    header Cache-Control "private, max-age=31536000, immutable"
+    file_server
+  }
+
+  handle_path /paddy-assets/{$MINIO_BUCKET}/paddy-condition/authoritative/* {
+    forward_auth spring:12653 {
+      uri /auth/me
+    }
+    root * /srv/smart-rice/data/paddy-condition/authoritative-jpg
+    header Cache-Control "private, max-age=31536000, immutable"
+    file_server
+  }
+
+  handle /paddy-assets/* {
+    respond "Paddy asset path is not available" 404
+  }
+
+  # GeoServer remains private. Product WMS requests must use the authorized
+  # Spring endpoints under /api.
+  handle /geoserver/* {
+    respond "Direct GeoServer access is not available" 404
+  }
+
+  # Legacy object paths and the MinIO console stay closed.
+  handle /oss-server/* {
+    respond "Direct object storage access is not available" 404
+  }
+
+  handle {
+    reverse_proxy web:8080
+  }
+}

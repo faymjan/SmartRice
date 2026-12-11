@@ -1,0 +1,1519 @@
+{
+  "contract": "SMART_RICE_PADDY_PRODUCTION_ASSETS_V1",
+  "productBaseline": "680766e6d76f84299eb13d4385d64c89e35d648d",
+  "expectedCounts": {
+    "2024": 6,
+    "2025": 4,
+    "2026": 6
+  },
+  "expectedTotal": 16,
+  "destinationRoot": "/srv/smart-rice/data/paddy-condition",
+  "sourceCopyExecuted": false,
+  "assets": [
+    {
+      "year": 2024,
+      "semanticKey": "yield",
+      "displayLabel": "籽粒产量",
+      "unit": "公斤/亩",
+      "growthStage": null,
+      "sourceRelativePath": "2024_SH_data/SH_GY_TIFF/SH_GY_TIFF.tif",
+      "destinationRelativePath": "2024/SH_GY_TIFF.tif",
+      "sizeBytes": 1485228607,
+      "sha256": "48b4c55f8049e16b1953cf141a600422a876f9414b835c8c5bacdbd1ba7f62e1",
+      "workspace": "paddy_condition",
+      "store": "paddy_2024_yield",
+      "layer": "SH_GY_TIFF",
+      "nativeName": "SH_GY_TIFF",
+      "crs": "EPSG:4326",
+      "bbox": [
+        120.85224163469587,
+        30.69166033417075,
+        122.11293730442921,
+        31.87258560667427
+      ],
+      "style": "paddy_2024_yield",
+      "styleFile": "styles/paddy_2024_yield.sld",
+      "styleSha256": "fa88200aab00b9dba125b459ba14adb31621814626d32c2110d24c909b857556",
+      "status": "SOURCE_DATA_REQUIRED",
+      "sourceStyleSha256": "fa88200aab00b9dba125b459ba14adb31621814626d32c2110d24c909b857556",
+      "legend": {
+        "semantic_key": "yield",
+        "year": 2024,
+        "applicable_years": [
+          2024
+        ],
+        "legend_title": "籽粒产量",
+        "legend_unit": "公斤/亩",
+        "classification_type": "DISCRETE_INTERVALS",
+        "breaks": [
+          525,
+          600,
+          650
+        ],
+        "labels": [
+          "<525",
+          "525 - 600",
+          "600 - 650",
+          ">650"
+        ],
+        "colors": [
+          "#AAFF01",
+          "#FFFF01",
+          "#E54B01",
+          "#A80000"
+        ],
+        "legend_order": "LOW_TO_HIGH",
+        "legend_classes": [
+          {
+            "order": 1,
+            "label": "<525",
+            "color": "#AAFF01",
+            "min": null,
+            "max": 525,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 2,
+            "label": "525 - 600",
+            "color": "#FFFF01",
+            "min": 525,
+            "max": 600,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 3,
+            "label": "600 - 650",
+            "color": "#E54B01",
+            "min": 600,
+            "max": 650,
+            "operator": "MIN_INCLUSIVE_MAX_INCLUSIVE"
+          },
+          {
+            "order": 4,
+            "label": ">650",
+            "color": "#A80000",
+            "min": 650,
+            "max": null,
+            "operator": "MIN_EXCLUSIVE_MAX_EXCLUSIVE"
+          }
+        ],
+        "nodata_color": "#FFFFFF",
+        "nodata_label": "NoData",
+        "nodata_rendering": "TRANSPARENT_WMS_WHITE_JPG",
+        "source": "AUTHORITATIVE_JPG",
+        "source_version": "006813ef7268d074bdb2689997d477af0f7a870ad8be97352ce25a42936149f3"
+      }
+    },
+    {
+      "year": 2024,
+      "semanticKey": "grainQuality",
+      "displayLabel": "籽粒蛋白质含量",
+      "unit": "%",
+      "growthStage": null,
+      "sourceRelativePath": "2024_SH_data/SH_GPC_TIFF/SH_GPC_TIFF.tif",
+      "destinationRelativePath": "2024/SH_GPC_TIFF.tif",
+      "sizeBytes": 742705873,
+      "sha256": "ddf534f4fcfd9539b8990741afa86c41d817a16b1386d8b6a082ae536c94e310",
+      "workspace": "paddy_condition",
+      "store": "paddy_2024_grain_quality",
+      "layer": "SH_GPC_TIFF",
+      "nativeName": "SH_GPC_TIFF",
+      "crs": "EPSG:4326",
+      "bbox": [
+        120.85232590541625,
+        30.691700515586003,
+        122.11284191209276,
+        31.872535956561112
+      ],
+      "style": "paddy_2024_grain_quality",
+      "styleFile": "styles/paddy_2024_grain_quality.sld",
+      "styleSha256": "91aaf49aa6fd242b17b90aba00c7dc41ddb0e30326cf09ea4980c8a762f52610",
+      "status": "SOURCE_DATA_REQUIRED",
+      "sourceStyleSha256": "91aaf49aa6fd242b17b90aba00c7dc41ddb0e30326cf09ea4980c8a762f52610",
+      "legend": {
+        "semantic_key": "grainQuality",
+        "year": 2024,
+        "applicable_years": [
+          2024
+        ],
+        "legend_title": "籽粒蛋白质含量",
+        "legend_unit": "%",
+        "classification_type": "DISCRETE_INTERVALS",
+        "breaks": [
+          7,
+          8,
+          9
+        ],
+        "labels": [
+          "<7",
+          "7 - 8",
+          "8 - 9",
+          ">9"
+        ],
+        "colors": [
+          "#E8BEFE",
+          "#DF72FF",
+          "#8401A9",
+          "#4D0074"
+        ],
+        "legend_order": "LOW_TO_HIGH",
+        "legend_classes": [
+          {
+            "order": 1,
+            "label": "<7",
+            "color": "#E8BEFE",
+            "min": null,
+            "max": 7,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 2,
+            "label": "7 - 8",
+            "color": "#DF72FF",
+            "min": 7,
+            "max": 8,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 3,
+            "label": "8 - 9",
+            "color": "#8401A9",
+            "min": 8,
+            "max": 9,
+            "operator": "MIN_INCLUSIVE_MAX_INCLUSIVE"
+          },
+          {
+            "order": 4,
+            "label": ">9",
+            "color": "#4D0074",
+            "min": 9,
+            "max": null,
+            "operator": "MIN_EXCLUSIVE_MAX_EXCLUSIVE"
+          }
+        ],
+        "nodata_color": "#FFFFFF",
+        "nodata_label": "NoData",
+        "nodata_rendering": "TRANSPARENT_WMS_WHITE_JPG",
+        "source": "AUTHORITATIVE_JPG",
+        "source_version": "61261ea3adb73cc671035f736abd42394b7394eea466af4d4c68cb0e7f26cb7c"
+      }
+    },
+    {
+      "year": 2024,
+      "semanticKey": "jointingLna",
+      "displayLabel": "拔节期叶片氮积累量",
+      "unit": "kg/ha",
+      "growthStage": "JOINTING",
+      "sourceRelativePath": "2024_SH_data/SH_LNA_TIFF/LNA_SH_jointing_tiff/LNA_joint_tiff.tif",
+      "destinationRelativePath": "2024/LNA_joint_tiff.tif",
+      "sizeBytes": 742614026,
+      "sha256": "b2821df9d9b86d960c339d06b326beed9b70b644aa5c0c9540d1950c33601101",
+      "workspace": "paddy_condition",
+      "store": "paddy_2024_jointing_lna",
+      "layer": "LNA_joint_tiff",
+      "nativeName": "LNA_joint_tiff",
+      "crs": "EPSG:4326",
+      "bbox": [
+        120.85232590541625,
+        30.691700515586003,
+        122.11284191209276,
+        31.872535956561112
+      ],
+      "style": "paddy_2024_jointing_lna",
+      "styleFile": "styles/paddy_2024_jointing_lna.sld",
+      "styleSha256": "c45c8d782c5952a412e950e9e5415e597b75068d600f4b157cc4d823193b731c",
+      "status": "SOURCE_DATA_REQUIRED",
+      "sourceStyleSha256": "c45c8d782c5952a412e950e9e5415e597b75068d600f4b157cc4d823193b731c",
+      "legend": {
+        "semantic_key": "jointingLna",
+        "year": 2024,
+        "applicable_years": [
+          2024
+        ],
+        "legend_title": "拔节期叶片氮积累量",
+        "legend_unit": "kg/ha",
+        "classification_type": "DISCRETE_INTERVALS",
+        "breaks": [
+          80,
+          90,
+          100
+        ],
+        "labels": [
+          "<80",
+          "80 - 90",
+          "90 - 100",
+          ">100"
+        ],
+        "colors": [
+          "#BDD2FF",
+          "#73B2FF",
+          "#005BE7",
+          "#002573"
+        ],
+        "legend_order": "LOW_TO_HIGH",
+        "legend_classes": [
+          {
+            "order": 1,
+            "label": "<80",
+            "color": "#BDD2FF",
+            "min": null,
+            "max": 80,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 2,
+            "label": "80 - 90",
+            "color": "#73B2FF",
+            "min": 80,
+            "max": 90,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 3,
+            "label": "90 - 100",
+            "color": "#005BE7",
+            "min": 90,
+            "max": 100,
+            "operator": "MIN_INCLUSIVE_MAX_INCLUSIVE"
+          },
+          {
+            "order": 4,
+            "label": ">100",
+            "color": "#002573",
+            "min": 100,
+            "max": null,
+            "operator": "MIN_EXCLUSIVE_MAX_EXCLUSIVE"
+          }
+        ],
+        "nodata_color": "#FFFFFF",
+        "nodata_label": "NoData",
+        "nodata_rendering": "TRANSPARENT_WMS_WHITE_JPG",
+        "source": "AUTHORITATIVE_JPG",
+        "source_version": "726466af7d11b750aff494b221514244b0a7663c2fa9cd84d4fedf29aba1c40a"
+      }
+    },
+    {
+      "year": 2024,
+      "semanticKey": "jointingLai",
+      "displayLabel": "拔节期叶面积指数",
+      "unit": "m²/m²",
+      "growthStage": "JOINTING",
+      "sourceRelativePath": "2024_SH_data/SH_LAI_TIFF/LAI_SH_jointing_tiff/LAI_SH_jointint.tif",
+      "destinationRelativePath": "2024/LAI_SH_jointint.tif",
+      "sizeBytes": 742614026,
+      "sha256": "8de5f455804ebbf31c942d7aeb095cc27ee1d9048dd07b8685413667091c6ea5",
+      "workspace": "paddy_condition",
+      "store": "paddy_2024_jointing_lai",
+      "layer": "LAI_SH_jointint",
+      "nativeName": "LAI_SH_jointint",
+      "crs": "EPSG:4326",
+      "bbox": [
+        120.85232590541625,
+        30.691700515586003,
+        122.11284191209276,
+        31.872535956561112
+      ],
+      "style": "paddy_2024_jointing_lai",
+      "styleFile": "styles/paddy_2024_jointing_lai.sld",
+      "styleSha256": "56dc2754b8322aba7194649e23f238ce46e1f14dce7b54889e14375e0f700a4a",
+      "status": "SOURCE_DATA_REQUIRED",
+      "sourceStyleSha256": "56dc2754b8322aba7194649e23f238ce46e1f14dce7b54889e14375e0f700a4a",
+      "legend": {
+        "semantic_key": "jointingLai",
+        "year": 2024,
+        "applicable_years": [
+          2024
+        ],
+        "legend_title": "拔节期叶面积指数",
+        "legend_unit": "m²/m²",
+        "classification_type": "DISCRETE_INTERVALS",
+        "breaks": [
+          3,
+          4,
+          5
+        ],
+        "labels": [
+          "<3",
+          "3 - 4",
+          "4 - 5",
+          ">5"
+        ],
+        "colors": [
+          "#AAFF01",
+          "#55FF00",
+          "#38A700",
+          "#267300"
+        ],
+        "legend_order": "LOW_TO_HIGH",
+        "legend_classes": [
+          {
+            "order": 1,
+            "label": "<3",
+            "color": "#AAFF01",
+            "min": null,
+            "max": 3,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 2,
+            "label": "3 - 4",
+            "color": "#55FF00",
+            "min": 3,
+            "max": 4,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 3,
+            "label": "4 - 5",
+            "color": "#38A700",
+            "min": 4,
+            "max": 5,
+            "operator": "MIN_INCLUSIVE_MAX_INCLUSIVE"
+          },
+          {
+            "order": 4,
+            "label": ">5",
+            "color": "#267300",
+            "min": 5,
+            "max": null,
+            "operator": "MIN_EXCLUSIVE_MAX_EXCLUSIVE"
+          }
+        ],
+        "nodata_color": "#FFFFFF",
+        "nodata_label": "NoData",
+        "nodata_rendering": "TRANSPARENT_WMS_WHITE_JPG",
+        "source": "AUTHORITATIVE_JPG",
+        "source_version": "13d1c20c15694f6ecbc256effd8102d727ca524bb7111e27e51fbe20a3c869e5"
+      }
+    },
+    {
+      "year": 2024,
+      "semanticKey": "bootingLna",
+      "displayLabel": "孕穗期叶片氮积累量",
+      "unit": "kg/ha",
+      "growthStage": "BOOTING",
+      "sourceRelativePath": "2024_SH_data/SH_LNA_TIFF/LNA_SH_blossom_tiff/LNA_blos_tiff.tif",
+      "destinationRelativePath": "2024/LNA_blos_tiff.tif",
+      "sizeBytes": 742614026,
+      "sha256": "91bcbc21be2877f9e18d820dc910d61fc8e44878e1c715d41cb9ef13bdd3e8f9",
+      "workspace": "paddy_condition",
+      "store": "paddy_2024_booting_lna",
+      "layer": "LNA_blos_tiff",
+      "nativeName": "LNA_blos_tiff",
+      "crs": "EPSG:4326",
+      "bbox": [
+        120.85232590541625,
+        30.691700515586003,
+        122.11284191209276,
+        31.872535956561112
+      ],
+      "style": "paddy_2024_booting_lna",
+      "styleFile": "styles/paddy_2024_booting_lna.sld",
+      "styleSha256": "d4a3a6bf7d25f1f1f632bbb198e0f90452a6c44717c792633777916b6a361c9f",
+      "status": "SOURCE_DATA_REQUIRED",
+      "sourceStyleSha256": "d4a3a6bf7d25f1f1f632bbb198e0f90452a6c44717c792633777916b6a361c9f",
+      "legend": {
+        "semantic_key": "bootingLna",
+        "year": 2024,
+        "applicable_years": [
+          2024
+        ],
+        "legend_title": "孕穗期叶片氮积累量",
+        "legend_unit": "kg/ha",
+        "classification_type": "DISCRETE_INTERVALS",
+        "breaks": [
+          80,
+          100,
+          120
+        ],
+        "labels": [
+          "<80",
+          "80 - 100",
+          "100 - 120",
+          ">120"
+        ],
+        "colors": [
+          "#BDD2FF",
+          "#73B2FF",
+          "#005BE7",
+          "#002573"
+        ],
+        "legend_order": "LOW_TO_HIGH",
+        "legend_classes": [
+          {
+            "order": 1,
+            "label": "<80",
+            "color": "#BDD2FF",
+            "min": null,
+            "max": 80,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 2,
+            "label": "80 - 100",
+            "color": "#73B2FF",
+            "min": 80,
+            "max": 100,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 3,
+            "label": "100 - 120",
+            "color": "#005BE7",
+            "min": 100,
+            "max": 120,
+            "operator": "MIN_INCLUSIVE_MAX_INCLUSIVE"
+          },
+          {
+            "order": 4,
+            "label": ">120",
+            "color": "#002573",
+            "min": 120,
+            "max": null,
+            "operator": "MIN_EXCLUSIVE_MAX_EXCLUSIVE"
+          }
+        ],
+        "nodata_color": "#FFFFFF",
+        "nodata_label": "NoData",
+        "nodata_rendering": "TRANSPARENT_WMS_WHITE_JPG",
+        "source": "AUTHORITATIVE_JPG",
+        "source_version": "2e19f883bde9a5cea557e60726badaf82450ad84fbc9ea95ea70544ba8cc17a9"
+      }
+    },
+    {
+      "year": 2024,
+      "semanticKey": "bootingLai",
+      "displayLabel": "孕穗期叶面积指数",
+      "unit": "m²/m²",
+      "growthStage": "BOOTING",
+      "sourceRelativePath": "2024_SH_data/SH_LAI_TIFF/LAI_SH_blossom_tiff/LAI_SH_blossom.tif",
+      "destinationRelativePath": "2024/LAI_SH_blossom.tif",
+      "sizeBytes": 742614026,
+      "sha256": "f974fa311381366263af32e452ff77ae1cb2b0f1b6c4d27e0cd6ae41d0866013",
+      "workspace": "paddy_condition",
+      "store": "paddy_2024_booting_lai",
+      "layer": "LAI_SH_blossom",
+      "nativeName": "LAI_SH_blossom",
+      "crs": "EPSG:4326",
+      "bbox": [
+        120.85232590541625,
+        30.691700515586003,
+        122.11284191209276,
+        31.872535956561112
+      ],
+      "style": "paddy_2024_booting_lai",
+      "styleFile": "styles/paddy_2024_booting_lai.sld",
+      "styleSha256": "b33545db745eac7faa47f9478956105c540231822df063c7e4e82544d01e83af",
+      "status": "SOURCE_DATA_REQUIRED",
+      "sourceStyleSha256": "b33545db745eac7faa47f9478956105c540231822df063c7e4e82544d01e83af",
+      "legend": {
+        "semantic_key": "bootingLai",
+        "year": 2024,
+        "applicable_years": [
+          2024
+        ],
+        "legend_title": "孕穗期叶面积指数",
+        "legend_unit": "m²/m²",
+        "classification_type": "DISCRETE_INTERVALS",
+        "breaks": [
+          4,
+          5,
+          6.5
+        ],
+        "labels": [
+          "<4",
+          "4 - 5",
+          "5 - 6.5",
+          ">6.5"
+        ],
+        "colors": [
+          "#AAFF01",
+          "#55FF00",
+          "#38A700",
+          "#267300"
+        ],
+        "legend_order": "LOW_TO_HIGH",
+        "legend_classes": [
+          {
+            "order": 1,
+            "label": "<4",
+            "color": "#AAFF01",
+            "min": null,
+            "max": 4,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 2,
+            "label": "4 - 5",
+            "color": "#55FF00",
+            "min": 4,
+            "max": 5,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 3,
+            "label": "5 - 6.5",
+            "color": "#38A700",
+            "min": 5,
+            "max": 6.5,
+            "operator": "MIN_INCLUSIVE_MAX_INCLUSIVE"
+          },
+          {
+            "order": 4,
+            "label": ">6.5",
+            "color": "#267300",
+            "min": 6.5,
+            "max": null,
+            "operator": "MIN_EXCLUSIVE_MAX_EXCLUSIVE"
+          }
+        ],
+        "nodata_color": "#FFFFFF",
+        "nodata_label": "NoData",
+        "nodata_rendering": "TRANSPARENT_WMS_WHITE_JPG",
+        "source": "AUTHORITATIVE_JPG",
+        "source_version": "7fd3b6e96fd70b892e5140d99f02eeb6245526409da39d317329092cebb3719d"
+      }
+    },
+    {
+      "year": 2025,
+      "semanticKey": "grainProteinContent",
+      "displayLabel": "籽粒蛋白质含量",
+      "unit": "%",
+      "growthStage": null,
+      "sourceRelativePath": "2025_SH_data/all_tiff/whole_shanghai/2025SH_gpc_tiff.tif",
+      "destinationRelativePath": "2025/2025SH_gpc_tiff.tif",
+      "sizeBytes": 742614026,
+      "sha256": "cf0efd15389668351a24253d3ae377c247c850ac3d239a74a3565d351b331c4c",
+      "workspace": "paddy_condition",
+      "store": "paddy_2025_grainProteinContent",
+      "layer": "paddy_2025_grainProteinContent",
+      "nativeName": "2025SH_gpc_tiff",
+      "crs": "EPSG:4326",
+      "bbox": [
+        120.85232590541625,
+        30.691700515586003,
+        122.11284191209276,
+        31.872535956561112
+      ],
+      "style": "paddy_2025_grainProteinContent",
+      "styleFile": "styles/paddy_2025_grainProteinContent.sld",
+      "styleSha256": "305343378bbb57e163f41b3a21889012f5c1e4b67bf91b5e744cf6e5878860e9",
+      "status": "SOURCE_DATA_REQUIRED",
+      "sourceStyleSha256": "305343378bbb57e163f41b3a21889012f5c1e4b67bf91b5e744cf6e5878860e9",
+      "legend": {
+        "semantic_key": "grainProteinContent",
+        "year": 2025,
+        "applicable_years": [
+          2025
+        ],
+        "legend_title": "籽粒蛋白质含量",
+        "legend_unit": "%",
+        "classification_type": "DISCRETE_INTERVALS",
+        "breaks": [
+          7.5,
+          8.5,
+          9
+        ],
+        "labels": [
+          "<7.5",
+          "7.5 - 8.5",
+          "8.5 - 9",
+          ">9"
+        ],
+        "colors": [
+          "#BDD2FF",
+          "#00FFC5",
+          "#AA00E5",
+          "#4D0074"
+        ],
+        "legend_order": "LOW_TO_HIGH",
+        "legend_classes": [
+          {
+            "order": 1,
+            "label": "<7.5",
+            "color": "#BDD2FF",
+            "min": null,
+            "max": 7.5,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 2,
+            "label": "7.5 - 8.5",
+            "color": "#00FFC5",
+            "min": 7.5,
+            "max": 8.5,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 3,
+            "label": "8.5 - 9",
+            "color": "#AA00E5",
+            "min": 8.5,
+            "max": 9,
+            "operator": "MIN_INCLUSIVE_MAX_INCLUSIVE"
+          },
+          {
+            "order": 4,
+            "label": ">9",
+            "color": "#4D0074",
+            "min": 9,
+            "max": null,
+            "operator": "MIN_EXCLUSIVE_MAX_EXCLUSIVE"
+          }
+        ],
+        "nodata_color": "#FFFFFF",
+        "nodata_label": "NoData",
+        "nodata_rendering": "TRANSPARENT_WMS_WHITE_JPG",
+        "source": "AUTHORITATIVE_JPG",
+        "source_version": "8432a2a118679ae440b034fd49f68ceae1a544a8e536d4b6f2b42b1565c6458d"
+      }
+    },
+    {
+      "year": 2025,
+      "semanticKey": "yield",
+      "displayLabel": "籽粒产量",
+      "unit": "公斤/亩",
+      "growthStage": null,
+      "sourceRelativePath": "2025_SH_data/all_tiff/whole_shanghai/2025SH_gy_tiff.tif",
+      "destinationRelativePath": "2025/2025SH_gy_tiff.tif",
+      "sizeBytes": 1485136896,
+      "sha256": "971947970b08322afd76833b2c8596a7c16837da59d7c93f2ec96fab6f715c51",
+      "workspace": "paddy_condition",
+      "store": "paddy_2025_yield",
+      "layer": "paddy_2025_yield",
+      "nativeName": "2025SH_gy_tiff",
+      "crs": "EPSG:4326",
+      "bbox": [
+        120.85224163469587,
+        30.69166033417075,
+        122.11293730442921,
+        31.87258560667427
+      ],
+      "style": "paddy_2025_yield",
+      "styleFile": "styles/paddy_2025_yield.sld",
+      "styleSha256": "51c238f7e1d35d5f2c06025348d267733eac07bc06027893c59d68766d6da31a",
+      "status": "SOURCE_DATA_REQUIRED",
+      "sourceStyleSha256": "51c238f7e1d35d5f2c06025348d267733eac07bc06027893c59d68766d6da31a",
+      "legend": {
+        "semantic_key": "yield",
+        "year": 2025,
+        "applicable_years": [
+          2025
+        ],
+        "legend_title": "籽粒产量",
+        "legend_unit": "公斤/亩",
+        "classification_type": "DISCRETE_INTERVALS",
+        "breaks": [
+          550,
+          625,
+          700
+        ],
+        "labels": [
+          "<550",
+          "550 - 625",
+          "625 - 700",
+          ">700"
+        ],
+        "colors": [
+          "#267300",
+          "#FFFF00",
+          "#FE9900",
+          "#FE2200"
+        ],
+        "legend_order": "LOW_TO_HIGH",
+        "legend_classes": [
+          {
+            "order": 1,
+            "label": "<550",
+            "color": "#267300",
+            "min": null,
+            "max": 550,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 2,
+            "label": "550 - 625",
+            "color": "#FFFF00",
+            "min": 550,
+            "max": 625,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 3,
+            "label": "625 - 700",
+            "color": "#FE9900",
+            "min": 625,
+            "max": 700,
+            "operator": "MIN_INCLUSIVE_MAX_INCLUSIVE"
+          },
+          {
+            "order": 4,
+            "label": ">700",
+            "color": "#FE2200",
+            "min": 700,
+            "max": null,
+            "operator": "MIN_EXCLUSIVE_MAX_EXCLUSIVE"
+          }
+        ],
+        "nodata_color": "#FFFFFF",
+        "nodata_label": "NoData",
+        "nodata_rendering": "TRANSPARENT_WMS_WHITE_JPG",
+        "source": "AUTHORITATIVE_JPG",
+        "source_version": "41b4bd1f6fedd2c4375d1c5edde6906cba1b87281d0720392005940f527c9235"
+      }
+    },
+    {
+      "year": 2025,
+      "semanticKey": "tilleringLai",
+      "displayLabel": "分蘖期叶面积指数",
+      "unit": "m²/m²",
+      "growthStage": "TILLERING",
+      "sourceRelativePath": "2025_SH_data/all_tiff/whole_shanghai/2025SH_lai_tiff07.tif",
+      "destinationRelativePath": "2025/2025SH_lai_tiff07.tif",
+      "sizeBytes": 1485136812,
+      "sha256": "9f71890e9b14902a29fe8a7117427c4259aec07db9154c151a15549ea1d870e6",
+      "workspace": "paddy_condition",
+      "store": "paddy_2025_tilleringLai",
+      "layer": "paddy_2025_tilleringLai",
+      "nativeName": "2025SH_lai_tiff07",
+      "crs": "EPSG:4326",
+      "bbox": [
+        120.85224163469587,
+        30.69166033417075,
+        122.11293730442921,
+        31.87258560667427
+      ],
+      "style": "paddy_2025_tilleringLai",
+      "styleFile": "styles/paddy_2025_tilleringLai.sld",
+      "styleSha256": "f8ecd8e152677834a57a651d4d273011753108f1a5d6a58d4cb5ed0cc73b61db",
+      "status": "SOURCE_DATA_REQUIRED",
+      "sourceStyleSha256": "f8ecd8e152677834a57a651d4d273011753108f1a5d6a58d4cb5ed0cc73b61db",
+      "legend": {
+        "semantic_key": "tilleringLai",
+        "year": 2025,
+        "applicable_years": [
+          2025
+        ],
+        "legend_title": "分蘖期叶面积指数",
+        "legend_unit": "m²/m²",
+        "classification_type": "DISCRETE_INTERVALS",
+        "breaks": [
+          0.9,
+          1.2,
+          1.5
+        ],
+        "labels": [
+          "<0.9",
+          "0.9 - 1.2",
+          "1.2 - 1.5",
+          ">1.5"
+        ],
+        "colors": [
+          "#FEFF73",
+          "#55FF00",
+          "#38A700",
+          "#267300"
+        ],
+        "legend_order": "LOW_TO_HIGH",
+        "legend_classes": [
+          {
+            "order": 1,
+            "label": "<0.9",
+            "color": "#FEFF73",
+            "min": null,
+            "max": 0.9,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 2,
+            "label": "0.9 - 1.2",
+            "color": "#55FF00",
+            "min": 0.9,
+            "max": 1.2,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 3,
+            "label": "1.2 - 1.5",
+            "color": "#38A700",
+            "min": 1.2,
+            "max": 1.5,
+            "operator": "MIN_INCLUSIVE_MAX_INCLUSIVE"
+          },
+          {
+            "order": 4,
+            "label": ">1.5",
+            "color": "#267300",
+            "min": 1.5,
+            "max": null,
+            "operator": "MIN_EXCLUSIVE_MAX_EXCLUSIVE"
+          }
+        ],
+        "nodata_color": "#FFFFFF",
+        "nodata_label": "NoData",
+        "nodata_rendering": "TRANSPARENT_WMS_WHITE_JPG",
+        "source": "AUTHORITATIVE_JPG",
+        "source_version": "c3c943d00b62cde58f1643d86b2c9407cc6a9e01b02680ae361bd5200895cf6f"
+      }
+    },
+    {
+      "year": 2025,
+      "semanticKey": "tilleringLna",
+      "displayLabel": "分蘖期叶片氮积累量",
+      "unit": "kg/ha",
+      "growthStage": "TILLERING",
+      "sourceRelativePath": "2025_SH_data/all_tiff/whole_shanghai/2025SH_lna_tiff07.tif",
+      "destinationRelativePath": "2025/2025SH_lna_tiff07.tif",
+      "sizeBytes": 742614026,
+      "sha256": "818b096cedf29f1fd417352710db8c9f08e85e0777e9c17a5300e1d745f94791",
+      "workspace": "paddy_condition",
+      "store": "paddy_2025_tilleringLna",
+      "layer": "paddy_2025_tilleringLna",
+      "nativeName": "2025SH_lna_tiff07",
+      "crs": "EPSG:4326",
+      "bbox": [
+        120.85224163469587,
+        30.69166033417075,
+        122.11293730442921,
+        31.87258560667427
+      ],
+      "style": "paddy_2025_tilleringLna",
+      "styleFile": "styles/paddy_2025_tilleringLna.sld",
+      "styleSha256": "f661c7e114e2abd0679a872a5ecdede4b0bb8e9532709899b246458eca70f67b",
+      "status": "SOURCE_DATA_REQUIRED",
+      "sourceStyleSha256": "f661c7e114e2abd0679a872a5ecdede4b0bb8e9532709899b246458eca70f67b",
+      "legend": {
+        "semantic_key": "tilleringLna",
+        "year": 2025,
+        "applicable_years": [
+          2025
+        ],
+        "legend_title": "分蘖期叶片氮积累量",
+        "legend_unit": "kg/ha",
+        "classification_type": "DISCRETE_INTERVALS",
+        "breaks": [
+          25,
+          35,
+          45
+        ],
+        "labels": [
+          "<25",
+          "25 - 35",
+          "35 - 45",
+          ">45"
+        ],
+        "colors": [
+          "#FFFFBE",
+          "#0071FE",
+          "#0085A8",
+          "#002573"
+        ],
+        "legend_order": "LOW_TO_HIGH",
+        "legend_classes": [
+          {
+            "order": 1,
+            "label": "<25",
+            "color": "#FFFFBE",
+            "min": null,
+            "max": 25,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 2,
+            "label": "25 - 35",
+            "color": "#0071FE",
+            "min": 25,
+            "max": 35,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 3,
+            "label": "35 - 45",
+            "color": "#0085A8",
+            "min": 35,
+            "max": 45,
+            "operator": "MIN_INCLUSIVE_MAX_INCLUSIVE"
+          },
+          {
+            "order": 4,
+            "label": ">45",
+            "color": "#002573",
+            "min": 45,
+            "max": null,
+            "operator": "MIN_EXCLUSIVE_MAX_EXCLUSIVE"
+          }
+        ],
+        "nodata_color": "#FFFFFF",
+        "nodata_label": "NoData",
+        "nodata_rendering": "TRANSPARENT_WMS_WHITE_JPG",
+        "source": "AUTHORITATIVE_JPG",
+        "source_version": "cdf474d7d0488afe94a1a544aed6d243a5f5d9587c2c7c017f694887f4ce1487"
+      }
+    },
+    {
+      "year": 2026,
+      "semanticKey": "bootingLai",
+      "displayLabel": "孕穗期叶面积指数",
+      "unit": "m²/m²",
+      "growthStage": "BOOTING",
+      "sourceRelativePath": "2026_SH_data/2026SH_Data/Whole_Shanghai/2026SH_LAI_Booting.tif",
+      "destinationRelativePath": "2026/2026SH_LAI_Booting.tif",
+      "sizeBytes": 742889258,
+      "sha256": "efdd959701eabe5a7d56a0efbe211e74c901f0314f2ad848ad35b74167719c84",
+      "workspace": "paddy_condition",
+      "store": "paddy_2026_bootingLai",
+      "layer": "paddy_2026_bootingLai",
+      "nativeName": "2026SH_LAI_Booting",
+      "crs": "EPSG:4326",
+      "bbox": [
+        120.85224163469587,
+        30.69166033417075,
+        122.11293730442921,
+        31.87258560667427
+      ],
+      "style": "paddy_2026_bootingLai",
+      "styleFile": "styles/paddy_2026_bootingLai.sld",
+      "styleSha256": "7927fbb662b42bc2d6b8a87b8af1347885bcc34bd6019a5da02ba5829baf0ac7",
+      "status": "SOURCE_DATA_REQUIRED",
+      "sourceStyleSha256": "7927fbb662b42bc2d6b8a87b8af1347885bcc34bd6019a5da02ba5829baf0ac7",
+      "legend": {
+        "semantic_key": "bootingLai",
+        "year": 2026,
+        "applicable_years": [
+          2026
+        ],
+        "legend_title": "孕穗期叶面积指数",
+        "legend_unit": "m²/m²",
+        "classification_type": "DISCRETE_INTERVALS",
+        "breaks": [
+          5,
+          6,
+          7
+        ],
+        "labels": [
+          "<5",
+          "5 - 6",
+          "6 - 7",
+          ">7"
+        ],
+        "colors": [
+          "#FFFFBE",
+          "#D0FF73",
+          "#55FF00",
+          "#38A700"
+        ],
+        "legend_order": "LOW_TO_HIGH",
+        "legend_classes": [
+          {
+            "order": 1,
+            "label": "<5",
+            "color": "#FFFFBE",
+            "min": null,
+            "max": 5,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 2,
+            "label": "5 - 6",
+            "color": "#D0FF73",
+            "min": 5,
+            "max": 6,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 3,
+            "label": "6 - 7",
+            "color": "#55FF00",
+            "min": 6,
+            "max": 7,
+            "operator": "MIN_INCLUSIVE_MAX_INCLUSIVE"
+          },
+          {
+            "order": 4,
+            "label": ">7",
+            "color": "#38A700",
+            "min": 7,
+            "max": null,
+            "operator": "MIN_EXCLUSIVE_MAX_EXCLUSIVE"
+          }
+        ],
+        "nodata_color": "#FFFFFF",
+        "nodata_label": "NoData",
+        "nodata_rendering": "TRANSPARENT_WMS_WHITE_JPG",
+        "source": "AUTHORITATIVE_JPG",
+        "source_version": "3761dd370a539bf91b20970817eeec9bd1835e8db699799bfa202f2c4da509e9"
+      }
+    },
+    {
+      "year": 2026,
+      "semanticKey": "bootingLna",
+      "displayLabel": "孕穗期叶片氮积累量",
+      "unit": "kg/ha",
+      "growthStage": "BOOTING",
+      "sourceRelativePath": "2026_SH_data/2026SH_Data/Whole_Shanghai/2026SH_LNA_Booting.tif",
+      "destinationRelativePath": "2026/2026SH_LNA_Booting.tif",
+      "sizeBytes": 742797216,
+      "sha256": "987d95a04a168890a15c474d40f24f3e051bdea9132d3dda44a6ec05785f93fd",
+      "workspace": "paddy_condition",
+      "store": "paddy_2026_bootingLna",
+      "layer": "paddy_2026_bootingLna",
+      "nativeName": "2026SH_LNA_Booting",
+      "crs": "EPSG:4326",
+      "bbox": [
+        120.85224163469587,
+        30.69166033417075,
+        122.11293730442921,
+        31.87258560667427
+      ],
+      "style": "paddy_2026_bootingLna",
+      "styleFile": "styles/paddy_2026_bootingLna.sld",
+      "styleSha256": "d1511e16367e9fa822f6d15adb945172176f29a3cd2d6d7d3f6bd330d2bc206f",
+      "status": "SOURCE_DATA_REQUIRED",
+      "sourceStyleSha256": "d1511e16367e9fa822f6d15adb945172176f29a3cd2d6d7d3f6bd330d2bc206f",
+      "legend": {
+        "semantic_key": "bootingLna",
+        "year": 2026,
+        "applicable_years": [
+          2026
+        ],
+        "legend_title": "孕穗期叶片氮积累量",
+        "legend_unit": "kg/ha",
+        "classification_type": "DISCRETE_INTERVALS",
+        "breaks": [
+          90,
+          110,
+          130
+        ],
+        "labels": [
+          "<90",
+          "90 - 110",
+          "110 - 130",
+          ">130"
+        ],
+        "colors": [
+          "#B6EDF0",
+          "#5CA3E5",
+          "#2359C6",
+          "#0A0A90"
+        ],
+        "legend_order": "LOW_TO_HIGH",
+        "legend_classes": [
+          {
+            "order": 1,
+            "label": "<90",
+            "color": "#B6EDF0",
+            "min": null,
+            "max": 90,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 2,
+            "label": "90 - 110",
+            "color": "#5CA3E5",
+            "min": 90,
+            "max": 110,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 3,
+            "label": "110 - 130",
+            "color": "#2359C6",
+            "min": 110,
+            "max": 130,
+            "operator": "MIN_INCLUSIVE_MAX_INCLUSIVE"
+          },
+          {
+            "order": 4,
+            "label": ">130",
+            "color": "#0A0A90",
+            "min": 130,
+            "max": null,
+            "operator": "MIN_EXCLUSIVE_MAX_EXCLUSIVE"
+          }
+        ],
+        "nodata_color": "#FFFFFF",
+        "nodata_label": "NoData",
+        "nodata_rendering": "TRANSPARENT_WMS_WHITE_JPG",
+        "source": "AUTHORITATIVE_JPG",
+        "source_version": "159faa87620a2d0832729e92b7f2767277f2256bec0594d06dd6f7d8f743c262"
+      }
+    },
+    {
+      "year": 2026,
+      "semanticKey": "grainProteinContent",
+      "displayLabel": "籽粒蛋白质含量",
+      "unit": "%",
+      "growthStage": "FILLING",
+      "sourceRelativePath": "2026_SH_data/2026SH_Data/Whole_Shanghai/2026SH_GPC_Filling.tif",
+      "destinationRelativePath": "2026/2026SH_GPC_Filling.tif",
+      "sizeBytes": 742797216,
+      "sha256": "1b193c0430536cddcb9dcb4e5045197310bfd23c3ef06c1cea84a2d61522d52a",
+      "workspace": "paddy_condition",
+      "store": "paddy_2026_grainProteinContent",
+      "layer": "paddy_2026_grainProteinContent",
+      "nativeName": "2026SH_GPC_Filling",
+      "crs": "EPSG:4326",
+      "bbox": [
+        120.852241634696,
+        30.691660339586,
+        122.112937298648,
+        31.872585606674
+      ],
+      "style": "paddy_2026_grainProteinContent",
+      "styleFile": "styles/paddy_2026_grainProteinContent.sld",
+      "styleSha256": "83bdde9eabc76388fd5631240b0e04ab33356307996b4ccb94680c7c6ca85166",
+      "status": "SOURCE_DATA_REQUIRED",
+      "sourceStyleSha256": "83bdde9eabc76388fd5631240b0e04ab33356307996b4ccb94680c7c6ca85166",
+      "legend": {
+        "semantic_key": "grainProteinContent",
+        "year": 2026,
+        "applicable_years": [
+          2026
+        ],
+        "legend_title": "籽粒蛋白质含量",
+        "legend_unit": "%",
+        "classification_type": "DISCRETE_INTERVALS",
+        "breaks": [
+          7,
+          8,
+          9
+        ],
+        "labels": [
+          "<7",
+          "7 - 8",
+          "8 - 9",
+          ">9"
+        ],
+        "colors": [
+          "#DFB8E5",
+          "#BE7FEA",
+          "#9B4AF1",
+          "#6F0CF2"
+        ],
+        "legend_order": "LOW_TO_HIGH",
+        "legend_classes": [
+          {
+            "order": 1,
+            "label": "<7",
+            "color": "#DFB8E5",
+            "min": null,
+            "max": 7,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 2,
+            "label": "7 - 8",
+            "color": "#BE7FEA",
+            "min": 7,
+            "max": 8,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 3,
+            "label": "8 - 9",
+            "color": "#9B4AF1",
+            "min": 8,
+            "max": 9,
+            "operator": "MIN_INCLUSIVE_MAX_INCLUSIVE"
+          },
+          {
+            "order": 4,
+            "label": ">9",
+            "color": "#6F0CF2",
+            "min": 9,
+            "max": null,
+            "operator": "MIN_EXCLUSIVE_MAX_EXCLUSIVE"
+          }
+        ],
+        "nodata_color": "#FFFFFF",
+        "nodata_label": "NoData",
+        "nodata_rendering": "TRANSPARENT_WMS_WHITE_JPG",
+        "source": "AUTHORITATIVE_JPG",
+        "source_version": "bc25f4645f095621ea890bf8e0a415d349b9486dd7a33988bf8496f10a0f3152"
+      }
+    },
+    {
+      "year": 2026,
+      "semanticKey": "jointingLai",
+      "displayLabel": "拔节期叶面积指数",
+      "unit": "m²/m²",
+      "growthStage": "JOINTING",
+      "sourceRelativePath": "2026_SH_data/2026SH_Data/Whole_Shanghai/2026SH_LAI_Jointing.tif",
+      "destinationRelativePath": "2026/2026SH_LAI_Jointing.tif",
+      "sizeBytes": 742980335,
+      "sha256": "566dbd3b6bc2f90d2d2bf23da54b56232ff0116a7bac4261eb05ddf86ec494e4",
+      "workspace": "paddy_condition",
+      "store": "paddy_2026_jointingLai",
+      "layer": "paddy_2026_jointingLai",
+      "nativeName": "2026SH_LAI_Jointing",
+      "crs": "EPSG:4326",
+      "bbox": [
+        120.85224163469587,
+        30.69166033417075,
+        122.11293730442921,
+        31.87258560667427
+      ],
+      "style": "paddy_2026_jointingLai",
+      "styleFile": "styles/paddy_2026_jointingLai.sld",
+      "styleSha256": "7575076a986dd0aba3e434c4e1917e2f68305a6b664837c9755c8b1242b8b08b",
+      "status": "SOURCE_DATA_REQUIRED",
+      "sourceStyleSha256": "7575076a986dd0aba3e434c4e1917e2f68305a6b664837c9755c8b1242b8b08b",
+      "legend": {
+        "semantic_key": "jointingLai",
+        "year": 2026,
+        "applicable_years": [
+          2026
+        ],
+        "legend_title": "拔节期叶面积指数",
+        "legend_unit": "m²/m²",
+        "classification_type": "DISCRETE_INTERVALS",
+        "breaks": [
+          3.5,
+          4.5,
+          5.5
+        ],
+        "labels": [
+          "<3.5",
+          "3.5 - 4.5",
+          "4.5 - 5.5",
+          ">5.5"
+        ],
+        "colors": [
+          "#FFFFBE",
+          "#D0FF73",
+          "#55FF00",
+          "#38A700"
+        ],
+        "legend_order": "LOW_TO_HIGH",
+        "legend_classes": [
+          {
+            "order": 1,
+            "label": "<3.5",
+            "color": "#FFFFBE",
+            "min": null,
+            "max": 3.5,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 2,
+            "label": "3.5 - 4.5",
+            "color": "#D0FF73",
+            "min": 3.5,
+            "max": 4.5,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 3,
+            "label": "4.5 - 5.5",
+            "color": "#55FF00",
+            "min": 4.5,
+            "max": 5.5,
+            "operator": "MIN_INCLUSIVE_MAX_INCLUSIVE"
+          },
+          {
+            "order": 4,
+            "label": ">5.5",
+            "color": "#38A700",
+            "min": 5.5,
+            "max": null,
+            "operator": "MIN_EXCLUSIVE_MAX_EXCLUSIVE"
+          }
+        ],
+        "nodata_color": "#FFFFFF",
+        "nodata_label": "NoData",
+        "nodata_rendering": "TRANSPARENT_WMS_WHITE_JPG",
+        "source": "AUTHORITATIVE_JPG",
+        "source_version": "4bae2cb2a2fc432b9e726ece3afee8dda6ffedb819736176ccbbc53e6da38c1f"
+      }
+    },
+    {
+      "year": 2026,
+      "semanticKey": "jointingLna",
+      "displayLabel": "拔节期叶片氮积累量",
+      "unit": "kg/ha",
+      "growthStage": "JOINTING",
+      "sourceRelativePath": "2026_SH_data/2026SH_Data/Whole_Shanghai/2026SH_LNA_Jointing.tif",
+      "destinationRelativePath": "2026/2026SH_LNA_Jointing.tif",
+      "sizeBytes": 742797936,
+      "sha256": "e6e580fd4a7081446a6b59c3c158875bcf4b4a8afe40a45a7ae395901928b6bc",
+      "workspace": "paddy_condition",
+      "store": "paddy_2026_jointingLna",
+      "layer": "paddy_2026_jointingLna",
+      "nativeName": "2026SH_LNA_Jointing",
+      "crs": "EPSG:4326",
+      "bbox": [
+        120.85224163469587,
+        30.69166033417075,
+        122.11293730442921,
+        31.87258560667427
+      ],
+      "style": "paddy_2026_jointingLna",
+      "styleFile": "styles/paddy_2026_jointingLna.sld",
+      "styleSha256": "3ce4d5488dd617eb0f7d69eb7f436a20423eb7db6ad66c9ca84de47adc4e5daa",
+      "status": "SOURCE_DATA_REQUIRED",
+      "sourceStyleSha256": "3ce4d5488dd617eb0f7d69eb7f436a20423eb7db6ad66c9ca84de47adc4e5daa",
+      "legend": {
+        "semantic_key": "jointingLna",
+        "year": 2026,
+        "applicable_years": [
+          2026
+        ],
+        "legend_title": "拔节期叶片氮积累量",
+        "legend_unit": "kg/ha",
+        "classification_type": "DISCRETE_INTERVALS",
+        "breaks": [
+          80,
+          100,
+          120
+        ],
+        "labels": [
+          "<80",
+          "80 - 100",
+          "100 - 120",
+          ">120"
+        ],
+        "colors": [
+          "#B6EDF0",
+          "#5CA3E5",
+          "#2359C6",
+          "#0A0A90"
+        ],
+        "legend_order": "LOW_TO_HIGH",
+        "legend_classes": [
+          {
+            "order": 1,
+            "label": "<80",
+            "color": "#B6EDF0",
+            "min": null,
+            "max": 80,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 2,
+            "label": "80 - 100",
+            "color": "#5CA3E5",
+            "min": 80,
+            "max": 100,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 3,
+            "label": "100 - 120",
+            "color": "#2359C6",
+            "min": 100,
+            "max": 120,
+            "operator": "MIN_INCLUSIVE_MAX_INCLUSIVE"
+          },
+          {
+            "order": 4,
+            "label": ">120",
+            "color": "#0A0A90",
+            "min": 120,
+            "max": null,
+            "operator": "MIN_EXCLUSIVE_MAX_EXCLUSIVE"
+          }
+        ],
+        "nodata_color": "#FFFFFF",
+        "nodata_label": "NoData",
+        "nodata_rendering": "TRANSPARENT_WMS_WHITE_JPG",
+        "source": "AUTHORITATIVE_JPG",
+        "source_version": "7e6b1b5d75357dcc66cb14d27d710a3d543922b3758b78c5551f6e46f4ab05cd"
+      }
+    },
+    {
+      "year": 2026,
+      "semanticKey": "yield",
+      "displayLabel": "籽粒产量",
+      "unit": "公斤/亩",
+      "growthStage": "FILLING",
+      "sourceRelativePath": "2026_SH_data/2026SH_Data/Whole_Shanghai/2026SH_Yield_Filling.tif",
+      "destinationRelativePath": "2026/2026SH_Yield_Filling.tif",
+      "sizeBytes": 661601642,
+      "sha256": "3e72cd09ee4c7603fb148463c4b4a9003fea39c52034720282fc5ef1df84d019",
+      "workspace": "paddy_condition",
+      "store": "paddy_2026_yield",
+      "layer": "paddy_2026_yield",
+      "nativeName": "2026SH_Yield_Filling",
+      "crs": "EPSG:4326",
+      "bbox": [
+        120.85224163469587,
+        30.691839997227575,
+        121.97423742456115,
+        31.87258560667427
+      ],
+      "style": "paddy_2026_yield",
+      "styleFile": "styles/paddy_2026_yield.sld",
+      "styleSha256": "6be195e020ae74d3124e2c82e38a44a74e4775f92e58f77a6eceb11e654f7088",
+      "status": "SOURCE_DATA_REQUIRED",
+      "sourceStyleSha256": "6be195e020ae74d3124e2c82e38a44a74e4775f92e58f77a6eceb11e654f7088",
+      "legend": {
+        "semantic_key": "yield",
+        "year": 2026,
+        "applicable_years": [
+          2026
+        ],
+        "legend_title": "籽粒产量",
+        "legend_unit": "公斤/亩",
+        "classification_type": "DISCRETE_INTERVALS",
+        "breaks": [
+          525,
+          575,
+          650
+        ],
+        "labels": [
+          "<525",
+          "525 - 575",
+          "575 - 650",
+          ">650"
+        ],
+        "colors": [
+          "#A3FF74",
+          "#FEFF73",
+          "#FFAA01",
+          "#E60000"
+        ],
+        "legend_order": "LOW_TO_HIGH",
+        "legend_classes": [
+          {
+            "order": 1,
+            "label": "<525",
+            "color": "#A3FF74",
+            "min": null,
+            "max": 525,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 2,
+            "label": "525 - 575",
+            "color": "#FEFF73",
+            "min": 525,
+            "max": 575,
+            "operator": "MIN_INCLUSIVE_MAX_EXCLUSIVE"
+          },
+          {
+            "order": 3,
+            "label": "575 - 650",
+            "color": "#FFAA01",
+            "min": 575,
+            "max": 650,
+            "operator": "MIN_INCLUSIVE_MAX_INCLUSIVE"
+          },
+          {
+            "order": 4,
+            "label": ">650",
+            "color": "#E60000",
+            "min": 650,
+            "max": null,
+            "operator": "MIN_EXCLUSIVE_MAX_EXCLUSIVE"
+          }
+        ],
+        "nodata_color": "#FFFFFF",
+        "nodata_label": "NoData",
+        "nodata_rendering": "TRANSPARENT_WMS_WHITE_JPG",
+        "source": "AUTHORITATIVE_JPG",
+        "source_version": "47394f8baa0157e9bd397393983d5a25b563c9aab15e89de3e90ccd492d6dbfc"
+      }
+    }
+  ],
+  "legendContract": "LEGEND_CONTRACT_V1"
+}
