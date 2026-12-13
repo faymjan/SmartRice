@@ -7,7 +7,7 @@ Core Team Contributor · Product & System Integration / 核心成员 · 产品�
 
 [Platform entry / 平台入口](https://shhrice.cn/)
 
-[![Stars](https://img.shields.io/github/stars/faymjan/smart-rice-public?style=for-the-badge)](https://github.com/faymjan/smart-rice-public/stargazers) [![Forks](https://img.shields.io/github/forks/faymjan/smart-rice-public?style=for-the-badge)](https://github.com/faymjan/smart-rice-public/network/members) [![Issues](https://img.shields.io/github/issues/faymjan/smart-rice-public?style=for-the-badge)](https://github.com/faymjan/smart-rice-public/issues) [![PRs](https://img.shields.io/github/issues-pr/faymjan/smart-rice-public?style=for-the-badge)](https://github.com/faymjan/smart-rice-public/pulls) ![License: see repo](https://img.shields.io/badge/license-see%20repo-lightgrey?style=for-the-badge)
+[![Stars](https://img.shields.io/github/stars/faymjan/SmartRice?style=for-the-badge)](https://github.com/faymjan/SmartRice/stargazers) [![Forks](https://img.shields.io/github/forks/faymjan/SmartRice?style=for-the-badge)](https://github.com/faymjan/SmartRice/network/members) [![Issues](https://img.shields.io/github/issues/faymjan/SmartRice?style=for-the-badge)](https://github.com/faymjan/SmartRice/issues) [![PRs](https://img.shields.io/github/issues-pr/faymjan/SmartRice?style=for-the-badge)](https://github.com/faymjan/SmartRice/pulls) ![License: see repo](https://img.shields.io/badge/license-see%20repo-lightgrey?style=for-the-badge)
 
 > **For developers | 面向开发者**：一套「GIS + 业务工作流 + 算法服务」的全栈参考架构——Vue 3/Cesium 前端、Spring Boot 业务层、Python 算法适配层与 PostgreSQL/Redis/GeoServer 的集成范式。
 > A full-stack GIS reference: Vue 3 + Cesium frontend, Spring Boot business layer, Python algorithm adapters and PostgreSQL/Redis/GeoServer integration patterns.
